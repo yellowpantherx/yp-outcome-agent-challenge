@@ -119,14 +119,12 @@ html:has(.op) .lockup-words {
   letter-spacing: -0.03em;
   line-height: 1;
   color: #f5f8ff;
+  text-decoration: none;
   text-shadow:
-    0 1px 0 rgba(245, 248, 255, 0.45),
-    0 2px 0 #8ea4c4,
-    0 3px 0 #5d7596,
-    0 4px 0 #3a4d66,
-    0 5px 0 #243044,
-    0 6px 0 #151c28,
-    0 7px 0 #0b0c0f;
+    0 1px 0 #3a4d66,
+    0 2px 0 #243044,
+    0 3px 0 #151c28,
+    0 4px 0 #0b0c0f;
 }
 html:has(.op) .follow { display: none; }
 
@@ -360,12 +358,73 @@ html:has(.op) .footer-inner { padding: 6px 0 8px; font-size: 12px; }
 }
 @keyframes op-live { 50% { opacity: 0.35; } }
 .op .agent-status { margin: 0; font-size: 13px; color: #9aa3b2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .op .agent-canvas {
   flex: 1;
   min-height: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+.featured-board {
+  position: absolute;
+  left: 70%;
+  top: 8%;
+  width: 27%;
+  height: 46%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  box-sizing: border-box;
+  background: #0e121a;
+  border: 1px solid #c2d6ff;
+  overflow: hidden;
+}
+.featured-strip { display: none; }
+.featured-week {
+  margin: 0;
+  color: #c2d6ff;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.featured-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; animation: feat-in 400ms ease; }
+.featured-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 40px;
+  padding: 4px 6px;
+  color: #f5f8ff;
+  text-decoration: none;
+  background: rgba(194, 214, 255, 0.04);
+  cursor: pointer;
+}
+.featured-board .featured-note { display: none; }
+.featured-title { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.featured-meta { grid-column: 2; }
+.featured-go { grid-column: 1 / -1; }
+.featured-list a:hover,
+.featured-list a:focus-visible {
+  background: rgba(194, 214, 255, 0.12);
+  box-shadow: 0 0 12px rgba(194, 214, 255, 0.28);
+  outline: 1px solid #c2d6ff;
+  outline-offset: 1px;
+}
+.featured-title { font-size: 12px; font-weight: 600; min-width: 0; }
+.featured-meta, .featured-note, .featured-go { font-size: 11px; color: #c2d6ff; }
+.featured-go { margin-left: auto; letter-spacing: 0.04em; }
+@keyframes feat-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .featured-list { animation: none; }
 }
 
 .op-lines { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; height: 100%; }
@@ -474,7 +533,7 @@ html:has(.op) .footer-inner { padding: 6px 0 8px; font-size: 12px; }
 
 .op-phone {
   display: grid;
-  grid-template-rows: minmax(0, 1.05fr) auto minmax(148px, 0.78fr);
+  grid-template-rows: minmax(0, 1fr) auto auto minmax(112px, 0.7fr);
   gap: 8px;
 }
 
@@ -488,6 +547,16 @@ html:has(.op) .footer-inner { padding: 6px 0 8px; font-size: 12px; }
 .op-phone-e2 .op-phone-top { grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); }
 .op-phone-e3 .op-phone-top { grid-template-columns: 1fr; }
 .op-phone-list { min-height: 0; }
+.op-phone .featured-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+.op-phone .featured-board { display: none; }
+.op-phone .featured-list { flex-direction: row; }
+.op-phone .featured-list a { flex: 1; min-width: 0; }
+.op-phone .featured-note { display: none; }
 .op-phone .op-balance { justify-content: flex-end; padding-bottom: 2px; overflow: hidden; }
 .op-phone .op-balance-num { font-size: clamp(1.55rem, 7vw, 2.1rem); }
 .op-phone .op-kicker { display: none; }
@@ -518,12 +587,11 @@ html:has(.op) .footer-inner { padding: 6px 0 8px; font-size: 12px; }
   html:has(.op) .lockup { gap: 8px; }
   html:has(.op) .lockup-words {
     font-size: 16px;
+    text-decoration: none;
     text-shadow:
-      0 1px 0 rgba(245, 248, 255, 0.4),
-      0 1px 0 #8ea4c4,
-      0 2px 0 #3a4d66,
-      0 3px 0 #151c28,
-      0 4px 0 #0b0c0f;
+      0 1px 0 #3a4d66,
+      0 2px 0 #243044,
+      0 3px 0 #0b0c0f;
   }
   html:has(.op) .follow { display: none; }
   html:has(.op) .look button { padding: 4px 6px; font-size: 11px; }

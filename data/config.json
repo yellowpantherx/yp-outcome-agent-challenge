@@ -2,6 +2,7 @@
   "demo": true,
   "theme": "d",
   "layout": "e3",
+  "outcomeRef": "",
   "siteUrl": "",
   "site": {
     "name": "Outcome x YP",

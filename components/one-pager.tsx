@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AgentRoom } from "@/components/agent-room";
+import { FeaturedBoard, type FeaturedItem } from "@/components/featured-board";
 import { Sparkline } from "@/components/sparkline";
 import { money, percent, pnlClass, rate, whenShort } from "@/lib/format";
 import type { LayoutId } from "@/lib/layout-id";
@@ -44,6 +45,8 @@ export function OnePager(props: {
   scoring: ScoringConfig;
   prizes: PrizesConfig;
   author: string;
+  featured: { weekLabel: string; items: FeaturedItem[] };
+  outcomeRef: string;
 }) {
   const { layout } = useLayoutMode();
   const [phone, setPhone] = useState(false);
@@ -88,7 +91,7 @@ function Command(props: BoardProps) {
         <Balance summary={props.summary} sentence={props.sentence} openCount={props.open.length} closedCount={props.closed.length} />
       </section>
       <section className="op-tile op-room-tile">
-        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="hero" />
+        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="hero" />
       </section>
       <section className="op-tile op-spark-tile">
         <header className="op-tile-h"><h2>Equity</h2><span>MYT</span></header>
@@ -120,7 +123,7 @@ function Split(props: BoardProps) {
       </div>
       <div className="op-e2-right">
         <section className="op-tile op-room-tile">
-          <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="side" />
+          <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="side" />
         </section>
         <section className="op-tile op-panel">
           <TabBar tab={tab} onChange={setTab} items={SPLIT_TABS} />
@@ -152,7 +155,7 @@ function Stage(props: BoardProps) {
           </p>
           <Sparkline points={props.summary.series} start={props.summary.start} />
         </div>
-        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="wide" />
+        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
       </section>
       <div className="op-cols">
         <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
@@ -177,7 +180,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
       <div className="op-phone-top">
         {props.layout === "e3" ? (
           <div className="op-stage">
-            <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="phone" />
+            <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
               <p className="op-balance-num">{money(props.summary.current)}</p>
               <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
@@ -189,7 +192,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
         ) : (
           <>
             <section className="op-tile op-room-tile">
-              <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="phone" />
+              <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             </section>
             <section className="op-tile op-balance-tile">
               <Balance summary={props.summary} sentence={props.sentence} openCount={props.open.length} closedCount={props.closed.length} compact />
@@ -197,6 +200,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           </>
         )}
       </div>
+      <FeaturedBoard weekLabel={props.featured.weekLabel} items={props.featured.items} outcomeRef={props.outcomeRef} variant="strip" />
       <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
       <section className="op-tile op-phone-list">
         <div className="op-tile-body">
@@ -221,6 +225,8 @@ type BoardProps = {
   scoring: ScoringConfig;
   prizes: PrizesConfig;
   author: string;
+  featured: { weekLabel: string; items: FeaturedItem[] };
+  outcomeRef: string;
   openRows: OpenPosition[];
   closedRows: ClosedTrade[];
   note: string | null;

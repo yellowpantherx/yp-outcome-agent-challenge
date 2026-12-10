@@ -334,6 +334,10 @@ Share images are `public/og/a-book.png`, `a-board.png`, and the same pair for `b
 
 Times on the site are shown in MYT (Asia/Kuala_Lumpur). The JSON files stay in UTC ISO 8601.
 
+## Featured markets
+
+Edit `data/featured.json`. `weekLabel` is the heading on the office board. `items` holds up to 4 markets, each with `title`, optional `side` (`YES` or `NO`), optional `odds` from 0 to 1, optional `note`, and `url` as a full outcome.xyz link. The board shows two at a time and crossfades when there are more than two. Set `outcomeRef` in `data/config.json` to append `?ref=` on every Outcome link. Leave it empty until you have a code.
+
 ## Agent status
 
 Noir shows a small Agent room on the book page. It reads `data/agent_status.json`. The room is hidden on the other looks.

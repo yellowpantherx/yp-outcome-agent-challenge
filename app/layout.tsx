@@ -81,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           creatorUrl={config.site.creatorUrl}
           partnerUrl={config.site.partnerUrl}
           prizesEnabled={config.prizes.enabled}
+          outcomeRef={config.outcomeRef}
         />
       </body>
     </html>

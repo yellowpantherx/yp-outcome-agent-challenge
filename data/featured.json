@@ -1,0 +1,26 @@
+{
+  "weekLabel": "Week of Dec 7",
+  "items": [
+    {
+      "title": "Demo: 2026/27 NBA winner",
+      "side": "YES",
+      "odds": 0.44,
+      "note": "Sample card, not a live market",
+      "url": "https://outcome.xyz"
+    },
+    {
+      "title": "Demo: 2027 NFL winner",
+      "side": "NO",
+      "odds": 0.48,
+      "note": "Sample card, not a live market",
+      "url": "https://outcome.xyz"
+    },
+    {
+      "title": "Demo: Fed holds in January",
+      "side": "YES",
+      "odds": 0.51,
+      "note": "Sample card, not a live market",
+      "url": "https://outcome.xyz"
+    }
+  ]
+}

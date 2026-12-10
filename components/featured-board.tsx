@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { outcomeHref } from "@/lib/outcome-link";
+
+export type FeaturedItem = {
+  title: string;
+  side?: "YES" | "NO";
+  odds?: number;
+  note?: string;
+  url: string;
+};
+
+const PAGE = 2;
+
+export function FeaturedBoard({
+  weekLabel,
+  items,
+  outcomeRef,
+  variant,
+}: {
+  weekLabel: string;
+  items: FeaturedItem[];
+  outcomeRef: string;
+  variant: "wall" | "strip";
+}) {
+  const list = items.slice(0, 4);
+  const [start, setStart] = useState(0);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduced(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (reduced || list.length <= PAGE) return;
+    const timer = window.setInterval(() => setStart((value) => (value + 1) % list.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [reduced, list.length]);
+
+  const visible = list.length <= PAGE || reduced
+    ? list.slice(0, PAGE)
+    : [0, 1].map((offset) => list[(start + offset) % list.length]);
+
+  return (
+    <div className={variant === "wall" ? "featured-board" : "featured-strip"} aria-label="Featured markets this week">
+      <p className="featured-week">{weekLabel}</p>
+      <div className="featured-list" key={reduced ? "static" : start}>
+        {visible.map((item) => (
+          <a
+            key={item.title}
+            href={outcomeHref(item.url, outcomeRef)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${item.title}. Trade on Outcome.`}
+          >
+            <span className="featured-title">{item.title}</span>
+            <span className="featured-meta">
+              {item.side ? item.side : ""}
+              {typeof item.odds === "number" ? ` ${item.odds.toFixed(2)}` : ""}
+            </span>
+            {item.note ? <span className="featured-note">{item.note}</span> : null}
+            <span className="featured-go">Trade on Outcome →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}

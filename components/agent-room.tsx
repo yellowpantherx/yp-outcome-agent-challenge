@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { FeaturedBoard, type FeaturedItem } from "@/components/featured-board";
 import type { AgentState, AgentStatus, EquityPoint, OpenPosition } from "@/lib/types";
 
 const STALE_MS = 24 * 60 * 60 * 1000;
@@ -38,11 +39,15 @@ export function AgentRoom({
   status,
   positions,
   equity,
+  featured,
+  outcomeRef = "",
   variant = "side",
 }: {
   status: AgentStatus | null;
   positions: OpenPosition[];
   equity: EquityPoint[];
+  featured: { weekLabel: string; items: FeaturedItem[] };
+  outcomeRef?: string;
   variant?: RoomVariant;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -164,7 +169,10 @@ export function AgentRoom({
         <span className="live-pill"><i />Live</span>
         <p className="agent-status">{live.line}</p>
       </div>
-      <canvas ref={canvasRef} width={roomW} height={roomH} className="agent-canvas" aria-hidden="true" />
+      <div className="agent-canvas-wrap">
+        <canvas ref={canvasRef} width={roomW} height={roomH} className="agent-canvas" aria-hidden="true" />
+        <FeaturedBoard weekLabel={featured.weekLabel} items={featured.items} outcomeRef={outcomeRef} variant="wall" />
+      </div>
     </aside>
   );
 }
@@ -227,7 +235,7 @@ function drawOffice(
   const sky = { x: w * 0.3, y: h * 0.08, w: w * 0.24, h: floor * 0.42 };
   drawWindow(ctx, sky, now, animate);
   drawSign(ctx, w * 0.58, h * 0.07, Math.min(w * 0.1, h * 0.34));
-  drawBoard(ctx, w * 0.72, h * 0.07, w * 0.24, floor * 0.4, positions, now);
+  drawBoard(ctx, w * 0.7, h * 0.08, w * 0.27, h * 0.46);
   drawWhiteboard(ctx, w * 0.03, h * 0.1, w * 0.18, floor * 0.38, message);
   drawShelf(ctx, w * 0.015, floor - h * 0.22, w * 0.07, h * 0.2);
   drawTrophies(ctx, w * 0.1, floor - h * 0.16, w * 0.08);
@@ -303,38 +311,11 @@ function drawBoard(
   y: number,
   bw: number,
   bh: number,
-  positions: OpenPosition[],
-  now: number,
 ) {
   ctx.fillStyle = "#0e121a";
   ctx.fillRect(x, y, bw, bh);
   ctx.strokeStyle = BLUE;
   ctx.strokeRect(x, y, bw, bh);
-  const market = positions[0];
-  ctx.fillStyle = INK;
-  ctx.font = "11px Inter, sans-serif";
-  ctx.textBaseline = "top";
-  const title = market ? trim(market.market, 22) : "No open market";
-  ctx.fillText(title, x + 8, y + 8);
-  if (market) {
-    const level = clamp(market.currentPrice, 0.05, 0.95);
-    ctx.fillStyle = "#1c2433";
-    ctx.fillRect(x + 8, y + 28, bw - 16, 8);
-    ctx.fillStyle = INK;
-    ctx.fillRect(x + 8, y + 28, (bw - 16) * level, 8);
-    ctx.fillStyle = market.unrealizedPnl >= 0 ? GREEN : RED;
-    ctx.font = "12px Inter, sans-serif";
-    ctx.fillText(`${market.side}  ${market.currentPrice.toFixed(2)}`, x + 8, y + 42);
-  }
-  const clock = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kuala_Lumpur",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(now));
-  ctx.fillStyle = BLUE;
-  ctx.font = "11px Inter, sans-serif";
-  ctx.fillText(`${clock} MYT`, x + 8, y + bh - 18);
 }
 
 function drawWhiteboard(ctx: CanvasRenderingContext2D, x: number, y: number, bw: number, bh: number, message: string) {

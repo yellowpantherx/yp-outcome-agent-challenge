@@ -1,11 +1,13 @@
 import { OnePager } from "@/components/one-pager";
 import agentStatus from "@/data/agent_status.json";
 import config from "@/data/config.json";
+import featured from "@/data/featured.json";
 import equity from "@/data/equity.json";
 import leaderboard from "@/data/leaderboard.json";
 import trades from "@/data/trades.json";
 import { pageMeta } from "@/lib/meta";
 import { summarize } from "@/lib/metrics";
+import type { FeaturedItem } from "@/components/featured-board";
 import type { AgentStatus, ClosedTrade, Leader, OpenPosition, SeriesPostScore } from "@/lib/types";
 import { activeTheme } from "@/lib/theme";
 
@@ -35,6 +37,8 @@ export default function Page() {
       scoring={config.scoring}
       prizes={config.prizes}
       author={config.seriesRule.author}
+      featured={{ weekLabel: featured.weekLabel, items: featured.items as FeaturedItem[] }}
+      outcomeRef={config.outcomeRef}
     />
   );
 }
