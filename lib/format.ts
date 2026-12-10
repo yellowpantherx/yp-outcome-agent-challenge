@@ -59,6 +59,21 @@ export function when(iso: string): string {
   return `${dateFmt.format(date)}, ${timeFmt.format(date)} MYT`;
 }
 
+export function whenShort(iso: string): string {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+  }).format(date);
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+  return `${day}, ${clock} MYT`;
+}
+
 export function dayLabel(iso: string): string {
   return `${dateFmt.format(new Date(iso))} MYT`;
 }

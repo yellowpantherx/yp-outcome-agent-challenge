@@ -4,14 +4,17 @@ A public page for yellowpanther's audience challenge. An AI trading agent runs a
 
 The site is static. Visitors see the agent's execution and a leaderboard. They never see a chat with the agent. Numbers on the page come only from the JSON files in `data/`.
 
-There are four looks. The active one is `theme` in `data/config.json` (`a`, `b`, `c`, or `d`). Noir is the default. A visitor can preview the others with `?theme=a`, `?theme=b`, `?theme=c`, or `?theme=d`.
+The site is one screen. The book, the agent room, and the leaderboard share `/`. The default view does not scroll. Longer lists, filters, and how points work open in a Show all drawer. Trade rows are one line (market, side, P&L, time in MYT). Tap a row for the reasoning.
 
-| Key | Name | Vibe |
+`layout` in `data/config.json` picks the composition. Visitors can switch with `?layout=e1`, `?layout=e2`, or `?layout=e3`. The default is `e2`.
+
+| Key | Name | Composition |
 | --- | --- | --- |
-| `a` | Daybook | A clean light reading layout with wide margins and quiet type. |
-| `b` | Tape | A dark trading terminal with dense panels and mint figures on black. |
-| `c` | Signal | A bold social layout with poster numbers made for an X screenshot. |
-| `d` | Noir | Near-black, quiet type, and hairline dividers. One balance, then the book. |
+| `e1` | Command | Bento. The agent room is the center tile, with balance, a sparkline, and short Open, History, and Leaderboard tiles. |
+| `e2` | Split | Two columns. Balance, stats, and the equity line on the left. Agent room and a tabbed panel on the right. |
+| `e3` | Stage | The agent room is a wide banner with balance and P&L in the corner, then three short columns. |
+
+On a phone, every option uses the same idea: the agent room and the balance on top, then tabs for Open, History, and Leaderboard with three rows. The palette is Outcome black, with green and red only for wins and losses.
 
 Screenshots of each look, on a phone and on a desktop, are in `docs/previews/`.
 

@@ -1,0 +1,509 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { AgentRoom } from "@/components/agent-room";
+import { Sparkline } from "@/components/sparkline";
+import { money, percent, pnlClass, rate, whenShort } from "@/lib/format";
+import type { LayoutId } from "@/lib/layout-id";
+import type {
+  AgentStatus,
+  ClosedTrade,
+  EquityPoint,
+  Leader,
+  OpenPosition,
+  PrizesConfig,
+  ScoringConfig,
+  SeriesPostScore,
+  Side,
+  TradeOutcome,
+} from "@/lib/types";
+import { useLayoutMode } from "./layout-mode";
+
+type Summary = {
+  current: number;
+  pnl: number;
+  pnlPct: number;
+  start: number;
+  wins: number;
+  losses: number;
+  decided: number;
+  series: EquityPoint[];
+};
+
+type Drawer = "open" | "closed" | "leaders" | "points" | null;
+type PhoneTab = "open" | "closed" | "leaders";
+
+export function OnePager(props: {
+  sentence: string;
+  summary: Summary;
+  open: OpenPosition[];
+  closed: ClosedTrade[];
+  leaders: Leader[];
+  posts: SeriesPostScore[];
+  status: AgentStatus;
+  scoring: ScoringConfig;
+  prizes: PrizesConfig;
+  author: string;
+}) {
+  const { layout } = useLayoutMode();
+  const [phone, setPhone] = useState(false);
+  const [drawer, setDrawer] = useState<Drawer>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 800px)");
+    const apply = () => {
+      setPhone(query.matches);
+      document.documentElement.dataset.phone = query.matches ? "1" : "0";
+    };
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+
+  const latestOpen = useMemo(() => [...props.open].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 3), [props.open]);
+  const latestClosed = useMemo(() => [...props.closed].sort((a, b) => b.closedAt.localeCompare(a.closedAt)).slice(0, 3), [props.closed]);
+  const top = props.leaders.slice(0, phone ? 3 : 5);
+
+  return (
+    <div className="op" data-layout-view={layout} data-phone={phone ? "1" : "0"}>
+      {phone ? (
+        <PhoneBoard {...props} layout={layout} openRows={latestOpen} closedRows={latestClosed} leaders={props.leaders.slice(0, 3)} note={note} setNote={setNote} onShow={setDrawer} />
+      ) : layout === "e1" ? (
+        <Command {...props} openRows={latestOpen} closedRows={latestClosed} leaders={top} note={note} setNote={setNote} onShow={setDrawer} />
+      ) : layout === "e3" ? (
+        <Stage {...props} openRows={latestOpen} closedRows={latestClosed} leaders={top} note={note} setNote={setNote} onShow={setDrawer} />
+      ) : (
+        <Split {...props} openRows={latestOpen} closedRows={latestClosed} leaders={top} note={note} setNote={setNote} onShow={setDrawer} />
+      )}
+      {drawer ? <Sheet {...props} drawer={drawer} onClose={() => setDrawer(null)} /> : null}
+    </div>
+  );
+}
+
+function Command(props: BoardProps) {
+  return (
+    <div className="op-e1">
+      <section className="op-tile op-balance-tile">
+        <Balance summary={props.summary} sentence={props.sentence} openCount={props.open.length} closedCount={props.closed.length} />
+      </section>
+      <section className="op-tile op-room-tile">
+        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="hero" />
+      </section>
+      <section className="op-tile op-spark-tile">
+        <header className="op-tile-h"><h2>Equity</h2><span>MYT</span></header>
+        <Sparkline points={props.summary.series} start={props.summary.start} />
+      </section>
+      <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
+        <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
+      </ListTile>
+      <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
+        <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
+      </ListTile>
+      <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+        <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+      </ListTile>
+    </div>
+  );
+}
+
+function Split(props: BoardProps) {
+  const [tab, setTab] = useState<PhoneTab | "points">("open");
+  return (
+    <div className="op-e2">
+      <div className="op-e2-left">
+        <Balance summary={props.summary} sentence={props.sentence} openCount={props.open.length} closedCount={props.closed.length} />
+        <div className="op-spark-block">
+          <header className="op-tile-h"><h2>Equity</h2><span>MYT</span></header>
+          <Sparkline points={props.summary.series} start={props.summary.start} />
+        </div>
+      </div>
+      <div className="op-e2-right">
+        <section className="op-tile op-room-tile">
+          <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="side" />
+        </section>
+        <section className="op-tile op-panel">
+          <TabBar tab={tab} onChange={setTab} items={SPLIT_TABS} />
+          <div className="op-tile-body">
+            {tab === "open" ? <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} /> : null}
+            {tab === "closed" ? <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} /> : null}
+            {tab === "leaders" ? <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} /> : null}
+            {tab === "points" ? <HowPoints {...props} /> : null}
+          </div>
+          {tab === "points" ? null : (
+            <button className="op-more" type="button" onClick={() => props.onShow(tab === "leaders" ? "leaders" : tab === "closed" ? "closed" : "open")}>
+              Show all
+            </button>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Stage(props: BoardProps) {
+  return (
+    <div className="op-e3">
+      <section className="op-stage">
+        <div className="op-stage-readout">
+          <p className="op-balance-num">{money(props.summary.current)}</p>
+          <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
+            {money(props.summary.pnl, true)} {percent(props.summary.pnlPct)}
+          </p>
+        </div>
+        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="wide" />
+      </section>
+      <div className="op-cols">
+        <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
+          <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
+        </ListTile>
+        <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
+          <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
+        </ListTile>
+        <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+          <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+        </ListTile>
+      </div>
+    </div>
+  );
+}
+
+function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Drawer) => void }) {
+  const [tab, setTab] = useState<PhoneTab>("open");
+  const rows = tab === "open" ? props.openRows : tab === "closed" ? props.closedRows : null;
+  return (
+    <div className={`op-phone op-phone-${props.layout}`}>
+      <div className="op-phone-top">
+        {props.layout === "e3" ? (
+          <div className="op-stage">
+            <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="phone" />
+            <div className="op-stage-readout">
+              <p className="op-balance-num">{money(props.summary.current)}</p>
+              <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
+                {money(props.summary.pnl, true)} {percent(props.summary.pnlPct)}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <section className="op-tile op-room-tile">
+              <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="phone" />
+            </section>
+            <section className="op-tile op-balance-tile">
+              <Balance summary={props.summary} sentence={props.sentence} openCount={props.open.length} closedCount={props.closed.length} compact />
+            </section>
+          </>
+        )}
+      </div>
+      <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
+      <section className="op-tile op-phone-list">
+        <div className="op-tile-body">
+          {rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />}
+        </div>
+        <button className="op-more" type="button" onClick={() => props.onShow(tab === "leaders" ? "leaders" : tab === "closed" ? "closed" : "open")}>
+          Show all
+        </button>
+      </section>
+    </div>
+  );
+}
+
+type BoardProps = {
+  sentence: string;
+  summary: Summary;
+  open: OpenPosition[];
+  closed: ClosedTrade[];
+  leaders: Leader[];
+  posts: SeriesPostScore[];
+  status: AgentStatus;
+  scoring: ScoringConfig;
+  prizes: PrizesConfig;
+  author: string;
+  openRows: OpenPosition[];
+  closedRows: ClosedTrade[];
+  note: string | null;
+  setNote: (value: string | null) => void;
+  onShow: (drawer: Drawer) => void;
+};
+
+function Balance({
+  summary,
+  sentence,
+  openCount,
+  closedCount,
+  compact,
+}: {
+  summary: Summary;
+  sentence: string;
+  openCount: number;
+  closedCount: number;
+  compact?: boolean;
+}) {
+  return (
+    <div className={compact ? "op-balance op-balance-compact" : "op-balance"}>
+      <p className="op-kicker">{sentence}</p>
+      <p className="op-balance-num">{money(summary.current)}</p>
+      <p className={`op-balance-pnl ${pnlClass(summary.pnl)}`}>
+        {money(summary.pnl, true)} <span>{percent(summary.pnlPct)}</span>
+      </p>
+      <dl className="op-mini">
+        <div><dt>Win rate</dt><dd>{rate(summary.wins, summary.decided)}</dd></div>
+        <div><dt>Open</dt><dd>{openCount}</dd></div>
+        <div><dt>Closed</dt><dd>{closedCount}</dd></div>
+      </dl>
+    </div>
+  );
+}
+
+function ListTile({ title, count, onShow, children }: { title: string; count: number; onShow: () => void; children: React.ReactNode }) {
+  return (
+    <section className="op-tile">
+      <header className="op-tile-h"><h2>{title}</h2><span>{count}</span></header>
+      <div className="op-tile-body">{children}</div>
+      <button className="op-more" type="button" onClick={onShow}>Show all</button>
+    </section>
+  );
+}
+
+function TradeLines({
+  rows,
+  kind,
+  note,
+  setNote,
+}: {
+  rows: Array<OpenPosition | ClosedTrade>;
+  kind: "open" | "closed";
+  note: string | null;
+  setNote: (value: string | null) => void;
+}) {
+  return (
+    <div className="op-lines">
+      {rows.map((row) => {
+        const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
+        const time = "closedAt" in row ? row.closedAt : row.openedAt;
+        const active = note === row.reasoning;
+        return (
+          <button
+            key={row.id}
+            type="button"
+            className={active ? "op-line on" : "op-line"}
+            onClick={() => setNote(active ? null : row.reasoning)}
+          >
+            <span className="op-line-market">{row.market}</span>
+            <span className="op-line-side">{row.side}</span>
+            <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
+            <span className="op-line-time">{whenShort(time)}</span>
+            {active ? <span className="op-line-note">{row.reasoning}</span> : null}
+          </button>
+        );
+      })}
+      {rows.length === 0 ? <p className="op-empty">{kind === "open" ? "No open positions." : "No closed trades."}</p> : null}
+    </div>
+  );
+}
+
+function LeaderLines({ rows, note, setNote }: { rows: Leader[]; note: string | null; setNote: (value: string | null) => void }) {
+  return (
+    <div className="op-lines">
+      {rows.map((row) => {
+        const text = row.bestComment?.text || "No comment";
+        const active = note === `${row.userId}:${text}`;
+        return (
+          <button key={row.userId} type="button" className={active ? "op-line on" : "op-line"} onClick={() => setNote(active ? null : `${row.userId}:${text}`)}>
+            <span className="op-rank">{row.rank}</span>
+            <img src={row.avatarUrl} alt="" width={22} height={22} />
+            <span className="op-line-market">@{row.handle}</span>
+            <span className="op-line-pnl">{row.points}</span>
+            {active ? <span className="op-line-note">{text}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function TabBar<T extends string>({
+  tab,
+  onChange,
+  items,
+}: {
+  tab: T;
+  onChange: (tab: T) => void;
+  items: { id: T; label: string }[];
+}) {
+  return (
+    <div className="op-tabs" role="tablist">
+      {items.map((item) => (
+        <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => onChange(item.id)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const PHONE_TABS: { id: PhoneTab; label: string }[] = [
+  { id: "open", label: "Open" },
+  { id: "closed", label: "History" },
+  { id: "leaders", label: "Leaderboard" },
+];
+
+const SPLIT_TABS: { id: PhoneTab | "points"; label: string }[] = [
+  ...PHONE_TABS,
+  { id: "points", label: "Points" },
+];
+
+function HowPoints({ scoring, author, prizes }: { scoring: ScoringConfig; author: string; prizes: PrizesConfig }) {
+  return (
+    <div className="op-points">
+      <p>Engage on any @{author} post about the Outcome agent</p>
+      <ul>
+        <li><span>Reply</span><b>{scoring.reply}</b></li>
+        <li><span>Quote</span><b>{scoring.quote}</b></li>
+        <li><span>Repost</span><b>{scoring.repost}</b></li>
+        <li><span>Like</span><b>{scoring.likesAvailable ? scoring.like : "Off"}</b></li>
+        <li><span>Streak</span><b>+{scoring.streakBonusPerPost} to {scoring.streakBonusCap}</b></li>
+        <li><span>Quality</span><b>0 to {scoring.qualityMax}</b></li>
+      </ul>
+      {prizes.enabled ? null : <p className="op-only">Points and shoutouts only.</p>}
+    </div>
+  );
+}
+
+function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "setNote" | "onShow"> & { drawer: Exclude<Drawer, null>; onClose: () => void }) {
+  const [side, setSide] = useState<"all" | Side>("all");
+  const [outcome, setOutcome] = useState<"all" | TradeOutcome>("all");
+  const [sort, setSort] = useState("new");
+  const [query, setQuery] = useState("");
+  const title = props.drawer === "open" ? "Open positions" : props.drawer === "closed" ? "History" : props.drawer === "leaders" ? "Leaderboard" : "How points work";
+
+  const trades = useMemo(() => {
+    if (props.drawer === "open") {
+      const rows = props.open.filter((row) => side === "all" || row.side === side);
+      rows.sort((a, b) => (sort === "pnl" ? b.unrealizedPnl - a.unrealizedPnl : sort === "market" ? a.market.localeCompare(b.market) : b.openedAt.localeCompare(a.openedAt)));
+      return rows;
+    }
+    if (props.drawer === "closed") {
+      const rows = props.closed.filter((row) => (side === "all" || row.side === side) && (outcome === "all" || row.outcome === outcome));
+      rows.sort((a, b) => (sort === "pnl" ? b.realizedPnl - a.realizedPnl : sort === "market" ? a.market.localeCompare(b.market) : b.closedAt.localeCompare(a.closedAt)));
+      return rows;
+    }
+    return [];
+  }, [props.drawer, props.open, props.closed, side, outcome, sort]);
+
+  const leaders = props.leaders.filter((row) => {
+    const needle = query.trim().toLowerCase().replace(/^@/, "");
+    if (!needle) return true;
+    return row.handle.includes(needle) || row.name.toLowerCase().includes(needle) || (row.bestComment?.text || "").toLowerCase().includes(needle);
+  });
+
+  return (
+    <div className="op-drawer" role="dialog" aria-modal="true" aria-label={title}>
+      <button className="op-backdrop" type="button" aria-label="Close" onClick={props.onClose} />
+      <div className="op-sheet">
+        <header className="op-sheet-h">
+          <h2>{title}</h2>
+          <button type="button" onClick={props.onClose}>Close</button>
+        </header>
+        {props.drawer === "open" || props.drawer === "closed" ? (
+          <div className="op-filters">
+            <label>Side
+              <select value={side} onChange={(event) => setSide(event.target.value as "all" | Side)}>
+                <option value="all">All</option>
+                <option value="YES">YES</option>
+                <option value="NO">NO</option>
+              </select>
+            </label>
+            {props.drawer === "closed" ? (
+              <label>Result
+                <select value={outcome} onChange={(event) => setOutcome(event.target.value as "all" | TradeOutcome)}>
+                  <option value="all">All</option>
+                  <option value="win">Win</option>
+                  <option value="loss">Loss</option>
+                  <option value="push">Push</option>
+                </select>
+              </label>
+            ) : null}
+            <label>Sort
+              <select value={sort} onChange={(event) => setSort(event.target.value)}>
+                <option value="new">Newest</option>
+                <option value="pnl">P&L</option>
+                <option value="market">Market</option>
+              </select>
+            </label>
+          </div>
+        ) : null}
+        {props.drawer === "leaders" ? (
+          <div className="op-filters">
+            <label>Search
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Handle or comment" />
+            </label>
+          </div>
+        ) : null}
+        <div className="op-sheet-body">
+          {props.drawer === "points" ? <HowPoints {...props} /> : null}
+          {props.drawer === "leaders" ? (
+            <>
+              <FullLeaders rows={leaders} />
+              <h3>Series posts</h3>
+              <ul className="op-series">
+                {props.posts.map((post) => (
+                  <li key={post.id}>
+                    <time>{whenShort(post.createdAt)}</time>
+                    <p>{post.text}</p>
+                  </li>
+                ))}
+              </ul>
+              <HowPoints {...props} />
+            </>
+          ) : null}
+          {props.drawer === "open" || props.drawer === "closed" ? <FullTrades rows={trades} /> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FullTrades({ rows }: { rows: Array<OpenPosition | ClosedTrade> }) {
+  const [id, setId] = useState<string | null>(null);
+  if (!rows.length) return <p className="op-empty">Nothing matches.</p>;
+  return (
+    <div className="op-lines op-lines-full">
+      {rows.map((row) => {
+        const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
+        const time = "closedAt" in row ? row.closedAt : row.openedAt;
+        const open = id === row.id;
+        return (
+          <button key={row.id} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.id)}>
+            <span className="op-line-market">{row.market}</span>
+            <span className="op-line-side">{row.side}</span>
+            <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
+            <span className="op-line-time">{whenShort(time)}</span>
+            {open ? <span className="op-line-note">{row.reasoning}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FullLeaders({ rows }: { rows: Leader[] }) {
+  const [id, setId] = useState<string | null>(null);
+  if (!rows.length) return <p className="op-empty">No accounts match.</p>;
+  return (
+    <div className="op-lines op-lines-full">
+      {rows.map((row) => {
+        const open = id === row.userId;
+        return (
+          <button key={row.userId} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.userId)}>
+            <span className="op-rank">{row.rank}</span>
+            <img src={row.avatarUrl} alt="" width={22} height={22} />
+            <span className="op-line-market">@{row.handle}</span>
+            <span className="op-line-pnl">{row.points}</span>
+            {open ? <span className="op-line-note">{row.bestComment?.text || "No comment"}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

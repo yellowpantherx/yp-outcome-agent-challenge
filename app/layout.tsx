@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import { Bebas_Neue, IBM_Plex_Mono, Inter } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { LayoutMode } from "@/components/layout-mode";
+import { activeLayout } from "@/lib/layout-id";
 import config from "@/data/config.json";
 import themes from "@/data/themes.json";
-import type { ThemeId } from "@/lib/types";
 import { activeTheme } from "@/lib/theme";
 import "./globals.css";
+import "./one.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const bebas = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-bebas" });
 const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex" });
 
-const themeIds: ThemeId[] = ["a", "b", "c", "d"];
 const theme = themes.themes[activeTheme()];
 const rootCss = `:root{${Object.entries(theme.palette)
   .map(([key, value]) => `--${key}:${value}`)
@@ -54,7 +55,6 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const choices = themeIds.map((id) => ({ id, name: themes.themes[id].name }));
   return (
     <html
       lang="en"
@@ -73,13 +73,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <strong>Demo data.</strong> These figures are a sample, not live trading results.
           </div>
         ) : null}
-        <Header
-          themes={choices}
-          defaultTheme={activeTheme()}
-          creatorUrl={config.site.creatorUrl}
-          creatorHandle={config.site.creatorHandle}
-        />
-        <main className="wrap">{children}</main>
+        <LayoutMode initial={activeLayout()}>
+          <Header creatorUrl={config.site.creatorUrl} />
+          <main className="wrap">{children}</main>
+        </LayoutMode>
         <Footer
           creatorUrl={config.site.creatorUrl}
           partnerUrl={config.site.partnerUrl}

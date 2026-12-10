@@ -1,6 +1,7 @@
 {
   "demo": true,
   "theme": "d",
+  "layout": "e2",
   "siteUrl": "",
   "site": {
     "name": "Outcome x YP",
