@@ -6,7 +6,7 @@ The site is static. Visitors see the agent's execution and a leaderboard. They n
 
 The site is one screen. The book, the agent room, and the leaderboard share `/`. The default view does not scroll. Longer lists, filters, and how points work open in a Show all drawer. Trade rows are one line (market, side, P&L, time in MYT). Tap a row for the reasoning.
 
-`layout` in `data/config.json` picks the composition. Visitors can switch with `?layout=e1`, `?layout=e2`, or `?layout=e3`. The default is `e2`.
+`layout` in `data/config.json` is `e3` (Stage). Command and Split stay in the code. The header does not switch layouts. The header logo is the unmodified file from `https://outcome.xyz/lockup-dark-gray.svg`, shown at 28px tall, then the word yellowpantherx.
 
 | Key | Name | Composition |
 | --- | --- | --- |

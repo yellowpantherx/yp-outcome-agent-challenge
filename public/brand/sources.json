@@ -10,10 +10,15 @@
     "source": "https://outcome.xyz/logo.svg",
     "note": "Same SVG. Wordmark fill changed from #F5F8FF to #0B0C0F so it reads on the light theme. The mark colors are unchanged."
   },
+  "headerLogo": {
+    "file": "outcome-header-logo.svg",
+    "source": "https://outcome.xyz/lockup-dark-gray.svg",
+    "note": "Unmodified header logo from outcome.xyz, fetched 2026-12-10. The live header renders this file at 28px height. It is the monochrome lockup, not logo.svg."
+  },
   "lockupMono": {
     "file": "outcome-lockup-mono.svg",
     "source": "https://outcome.xyz/lockup-dark-gray.svg",
-    "note": "Monochrome lockup served by outcome.xyz. Fill is #F5F5F5."
+    "note": "Same asset as the header logo, kept under the earlier filename."
   },
   "markMonoOnDark": {
     "file": "outcome-mark-mono-on-dark.svg",

@@ -39,9 +39,9 @@ type Pose = "stand" | "walk" | "slump" | "jump";
 
 const ROOM = {
   hero: [360, 200],
-  wide: [520, 156],
+  wide: [640, 210],
   side: [300, 176],
-  phone: [260, 156],
+  phone: [320, 180],
 } as const;
 
 export type RoomVariant = keyof typeof ROOM;
@@ -92,7 +92,7 @@ export function AgentRoom({
         target = stationX(width, mode);
       }
       if (animate) {
-        const step = 42 * dt;
+        const step = 36 * dt;
         if (Math.abs(target - x) <= step) x = target;
         else x += Math.sign(target - x) * step;
       } else {
@@ -146,9 +146,11 @@ export function AgentRoom({
 
   return (
     <aside className="agent-room" aria-label="Agent room">
-      <p className="agent-kicker">Agent room</p>
+      <div className="agent-top">
+        <span className="live-pill"><i />Live</span>
+        <p className="agent-status">{live.line}</p>
+      </div>
       <canvas ref={canvasRef} width={roomW} height={roomH} className="agent-canvas" aria-hidden="true" />
-      <p className="agent-status">{live.line}</p>
     </aside>
   );
 }
@@ -197,8 +199,8 @@ function drawRoom(
   const boardX = Math.round(w * 0.08);
   const deskX = Math.round(w * 0.34);
   const screenX = Math.min(Math.round(w * 0.56), w - 92);
-  const coffeeX = w - 22;
-  const plantX = w - 40;
+  const coffeeX = w - 28;
+  const plantX = w - 62;
   ctx.fillStyle = "#0b0c0f";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = WALL;
@@ -211,9 +213,10 @@ function drawRoom(
   drawMark(ctx, 8, 16);
   drawBoard(ctx, boardX, floor, now, animate && mode === "researching");
   drawScreen(ctx, screenX, floor, equity);
-  drawDesk(ctx, deskX, floor, positions, mode === "trading" && (!animate || Math.floor(now / 280) % 2 === 0));
+  drawDesk(ctx, deskX, floor, positions, mode === "trading" && (!animate || Math.floor(now / 280) % 2 === 0), now);
   drawCoffee(ctx, coffeeX, floor, now, animate && (mode === "waiting" || mode === "idle"));
   if (plantX > screenX + 46) drawPlant(ctx, plantX, floor - 22);
+  scanRoom(ctx, w, floor);
   drawTicker(ctx, w, now, animate, positions);
 }
 
@@ -274,46 +277,57 @@ function drawScreen(ctx: CanvasRenderingContext2D, x: number, floor: number, equ
   }
 }
 
-function drawDesk(ctx: CanvasRenderingContext2D, x: number, floor: number, positions: OpenPosition[], flash: boolean) {
+function drawDesk(ctx: CanvasRenderingContext2D, x: number, floor: number, positions: OpenPosition[], flash: boolean, now: number) {
   const left = positions[0];
   const right = positions[1] || positions[0];
   const deskY = floor - 8;
-  monitor(ctx, x + 4, deskY - 24, left, false);
-  monitor(ctx, x + 28, deskY - 24, right, flash);
+  monitor(ctx, x + 2, deskY - 30, left, false, now);
+  monitor(ctx, x + 36, deskY - 30, right, flash, now + 200);
   ctx.fillStyle = "#1a1d24";
-  ctx.fillRect(x, deskY, 56, 8);
-  ctx.fillRect(x + 4, floor, 2, Math.max(0, ctx.canvas.height - floor));
-  ctx.fillRect(x + 50, floor, 2, Math.max(0, ctx.canvas.height - floor));
+  ctx.fillRect(x, deskY, 72, 8);
+  ctx.fillRect(x + 6, floor, 3, Math.max(0, ctx.canvas.height - floor));
+  ctx.fillRect(x + 64, floor, 3, Math.max(0, ctx.canvas.height - floor));
 }
 
-function monitor(ctx: CanvasRenderingContext2D, x: number, y: number, position: OpenPosition | undefined, flash: boolean) {
+function monitor(ctx: CanvasRenderingContext2D, x: number, y: number, position: OpenPosition | undefined, flash: boolean, now = 0) {
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = "#c2d6ff";
+  ctx.fillRect(x - 3, y - 3, 34, 32);
+  ctx.restore();
   ctx.fillStyle = "#232833";
-  ctx.fillRect(x, y, 22, 20);
-  ctx.fillStyle = flash ? "#1a2740" : "#0b0c0f";
-  ctx.fillRect(x + 2, y + 2, 18, 14);
-  ctx.fillRect(x + 9, y + 20, 4, 3);
+  ctx.fillRect(x, y, 28, 24);
+  ctx.fillStyle = flash ? "#243044" : "#0b0c0f";
+  ctx.fillRect(x + 2, y + 2, 24, 18);
+  ctx.fillRect(x + 12, y + 24, 4, 3);
   if (!position) return;
-  const width = Math.max(1, Math.round(16 * clamp(position.currentPrice, 0, 1)));
+  const wobble = Math.sin(now / 420 + x) * 0.035;
+  const level = clamp(position.currentPrice + wobble, 0.08, 0.92);
+  const width = Math.max(2, Math.round(20 * level));
   ctx.fillStyle = "#2c3340";
-  ctx.fillRect(x + 3, y + 8, 16, 3);
+  ctx.fillRect(x + 4, y + 8, 20, 4);
   ctx.fillStyle = INK;
-  ctx.fillRect(x + 3, y + 8, width, 3);
+  ctx.fillRect(x + 4, y + 8, width, 4);
+  ctx.fillStyle = position.side === "YES" ? "#c2d6ff" : "#8b97ad";
+  ctx.fillRect(x + 4, y + 4, position.side === "YES" ? 6 : 5, 2);
   if (position.unrealizedPnl > 0) ctx.fillStyle = GREEN;
   else if (position.unrealizedPnl < 0) ctx.fillStyle = RED;
   else ctx.fillStyle = FAINT;
-  ctx.fillRect(x + 3, y + 13, 4, 2);
+  ctx.fillRect(x + 4, y + 15, 6, 2);
 }
 
 function drawCoffee(ctx: CanvasRenderingContext2D, x: number, floor: number, now: number, steamOn: boolean) {
-  const y = floor - 26;
+  const y = floor - 32;
+  ctx.fillStyle = "#1c2028";
+  ctx.fillRect(x - 1, y + 20, 18, 12);
   ctx.fillStyle = "#232833";
-  ctx.fillRect(x, y, 14, 18);
+  ctx.fillRect(x, y + 4, 16, 20);
   ctx.fillStyle = "#3a4150";
-  ctx.fillRect(x + 2, y + 4, 6, 5);
+  ctx.fillRect(x + 3, y + 8, 7, 6);
   ctx.fillStyle = MUTED;
-  ctx.fillRect(x + 14, y + 6, 4, 2);
-  ctx.fillStyle = LINE;
-  ctx.fillRect(x, y + 18, 14, 8);
+  ctx.fillRect(x + 16, y + 10, 5, 3);
+  ctx.fillStyle = "#c2d6ff";
+  ctx.fillRect(x + 4, y + 16, 5, 2);
   if (!steamOn) return;
   ctx.fillStyle = "#c2d6ff";
   const puff = Math.floor(now / 200) % 3;
@@ -323,13 +337,27 @@ function drawCoffee(ctx: CanvasRenderingContext2D, x: number, floor: number, now
 
 function drawPlant(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fillStyle = "#3a4150";
-  ctx.fillRect(x, y + 12, 10, 6);
+  ctx.fillRect(x + 2, y + 16, 12, 7);
+  ctx.fillStyle = "#2a2e38";
+  ctx.fillRect(x + 4, y + 14, 8, 3);
   ctx.fillStyle = MUTED;
-  ctx.fillRect(x + 3, y + 6, 4, 6);
-  ctx.fillRect(x, y + 4, 5, 4);
-  ctx.fillRect(x + 5, y, 5, 5);
+  ctx.fillRect(x + 6, y + 8, 4, 6);
+  ctx.fillRect(x + 1, y + 6, 6, 5);
+  ctx.fillRect(x + 7, y + 2, 7, 6);
+  ctx.fillRect(x + 4, y + 4, 5, 4);
   ctx.fillStyle = "#c2d6ff";
-  ctx.fillRect(x + 6, y + 1, 2, 2);
+  ctx.fillRect(x + 9, y + 3, 2, 2);
+  ctx.fillRect(x + 3, y + 7, 2, 2);
+}
+
+function scanRoom(ctx: CanvasRenderingContext2D, width: number, floor: number) {
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = "#000000";
+  for (let y = 16; y < floor; y += 3) ctx.fillRect(0, y, width, 1);
+  ctx.globalAlpha = 0.35;
+  ctx.fillRect(0, floor - 8, width, 10);
+  ctx.restore();
 }
 
 function drawTicker(ctx: CanvasRenderingContext2D, width: number, now: number, animate: boolean, positions: OpenPosition[]) {
@@ -349,7 +377,7 @@ function drawTicker(ctx: CanvasRenderingContext2D, width: number, now: number, a
   ctx.textBaseline = "top";
   const textWidth = Math.max(ctx.measureText(text).width, 40);
   const gap = textWidth + 28;
-  const shift = animate ? (now / 28) % gap : 0;
+  const shift = animate ? (now / 45) % gap : 0;
   ctx.fillText(text, 6 - shift, 2);
   ctx.fillText(text, 6 - shift + gap, 2);
   ctx.restore();
@@ -357,7 +385,7 @@ function drawTicker(ctx: CanvasRenderingContext2D, width: number, now: number, a
 
 function drawAgent(ctx: CanvasRenderingContext2D, x: number, foot: number, pose: Pose, frame: number, faceLeft: boolean) {
   const sprite = pose === "slump" ? SLUMP : pose === "walk" && frame === 1 ? WALK : STAND;
-  const scale = 2;
+  const scale = 3;
   const top = foot - sprite.length * scale;
   ctx.save();
   if (faceLeft) {

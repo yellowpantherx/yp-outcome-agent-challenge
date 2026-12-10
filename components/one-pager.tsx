@@ -148,8 +148,9 @@ function Stage(props: BoardProps) {
         <div className="op-stage-readout">
           <p className="op-balance-num">{money(props.summary.current)}</p>
           <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-            {money(props.summary.pnl, true)} {percent(props.summary.pnlPct)}
+            {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
           </p>
+          <Sparkline points={props.summary.series} start={props.summary.start} />
         </div>
         <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} variant="wide" />
       </section>
@@ -180,8 +181,9 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
             <div className="op-stage-readout">
               <p className="op-balance-num">{money(props.summary.current)}</p>
               <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-                {money(props.summary.pnl, true)} {percent(props.summary.pnlPct)}
+                {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
               </p>
+              <Sparkline points={props.summary.series} start={props.summary.start} />
             </div>
           </div>
         ) : (
