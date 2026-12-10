@@ -4,13 +4,14 @@ A public page for yellowpanther's audience challenge. An AI trading agent runs a
 
 The site is static. Visitors see the agent's execution and a leaderboard. They never see a chat with the agent. Numbers on the page come only from the JSON files in `data/`.
 
-There are three looks. The active one is `theme` in `data/config.json` (`a`, `b`, or `c`). A visitor can preview the others with `?theme=a`, `?theme=b`, or `?theme=c`.
+There are four looks. The active one is `theme` in `data/config.json` (`a`, `b`, `c`, or `d`). Noir is the default. A visitor can preview the others with `?theme=a`, `?theme=b`, `?theme=c`, or `?theme=d`.
 
 | Key | Name | Vibe |
 | --- | --- | --- |
 | `a` | Daybook | A clean light reading layout with wide margins and quiet type. |
 | `b` | Tape | A dark trading terminal with dense panels and mint figures on black. |
 | `c` | Signal | A bold social layout with poster numbers made for an X screenshot. |
+| `d` | Noir | Near-black, quiet type, and hairline dividers. One balance, then the book. |
 
 Screenshots of each look, on a phone and on a desktop, are in `docs/previews/`.
 
@@ -222,7 +223,7 @@ Written by `npm run score`. Do not edit it by hand.
 
 The page reads `data/equity.json` and `data/trades.json`. It does not recompute P&L from prices. Store the P&L the agent actually marked.
 
-Balance is the last equity point. Total P&L is that balance minus `startingBalance`. The percent is P&L divided by `startingBalance`. Win rate is wins divided by wins plus losses. A `push` is shown in the past trades and is left out of the rate.
+Balance is the last equity point. Total P&L is that balance minus `startingBalance`. The percent is P&L divided by `startingBalance`. Win rate is wins divided by wins plus losses. A `push` is shown in the past trades and is left out of the rate. Trade times on the page are labeled MYT.
 
 `size` is the cost of the position in USD. `entryPrice`, `exitPrice`, and `currentPrice` are the price of the side that was bought, from 0 to 1. A useful check, for both YES and NO, is `size * (exit - entry) / entry`.
 
@@ -290,7 +291,7 @@ Balance is the last equity point. Total P&L is that balance minus `startingBalan
 
 Set `siteUrl` to the production origin, with no trailing slash, before sharing. Open Graph image URLs need that absolute origin. Example: `"siteUrl": "https://your-project.vercel.app"`.
 
-`data/themes.json` holds the three palettes and the font stacks. Change a hex there and the next build picks it up. Replacement logo files go in `public/brand/` under the same filenames (`outcome-logo-on-dark.svg`, `outcome-logo-on-light.svg`, `outcome-mark.svg`). The header lockup is the Outcome logo, then the text "x YP".
+`data/themes.json` holds the four palettes and the font stacks. Change a hex there and the next build picks it up. Replacement logo files go in `public/brand/` under the same filenames (`outcome-logo-on-dark.svg`, `outcome-logo-on-light.svg`, `outcome-mark.svg`). The header lockup is the Outcome logo, then the text "x YP".
 
 ## Brand
 
@@ -326,7 +327,29 @@ This is yellowpanther's challenge page in partnership with Outcome. It does not 
 7. Set `siteUrl` in `data/config.json` to the Vercel URL and push again so the Open Graph tags use absolute image URLs.
 8. Later data updates are just commits. Vercel rebuilds from the JSON.
 
-Share images are `public/og/a-book.png`, `a-board.png`, and the same pair for `b` and `c`. The page metadata points at the pair for the theme in config. Each is 1200 by 630.
+Share images are `public/og/a-book.png`, `a-board.png`, and the same pair for `b`, `c`, and `d`. The page metadata points at the pair for the theme in config. Each is 1200 by 630.
+
+Times on the site are shown in MYT (Asia/Kuala_Lumpur). The JSON files stay in UTC ISO 8601.
+
+## Agent status
+
+Noir shows a small Agent room on the book page. It reads `data/agent_status.json`. The room is hidden on the other looks.
+
+```json
+{
+  "state": "researching",
+  "message": "Fed holds in January",
+  "updatedAt": "2026-12-10T06:40:00Z"
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `state` | string | yes | `idle`, `researching`, `trading`, `waiting`, `celebrating`, or `licking_wounds`. |
+| `message` | string | no | Short detail. The page shows it as `Researching: Fed holds in January`. |
+| `updatedAt` | string | yes | ISO 8601. If it is missing, unreadable, or older than 24 hours, the agent wanders as if idle. |
+
+Behaviors: researching stands at the whiteboard, trading stands at the desk with a flashing order, waiting stands at the coffee machine, celebrating jumps with green confetti, licking wounds slumps at the desk. `idle`, and any stale or missing file, wanders between those spots. The ticker and the desk odds come from the open rows in `data/trades.json`. The wall screen uses `data/equity.json`. The scene is drawn on a canvas, with no image files. `prefers-reduced-motion` holds the agent still.
 
 ## Tests
 

@@ -81,7 +81,7 @@ function escapeXml(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-for (const theme of ["a", "b", "c"]) {
+for (const theme of ["a", "b", "c", "d"]) {
   for (const kind of ["book", "board"]) {
     const file = path.join(outDir, `${theme}-${kind}.png`);
     await sharp(Buffer.from(card({ theme, kind }))).png().toFile(file);

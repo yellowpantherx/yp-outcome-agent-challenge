@@ -65,7 +65,7 @@ function OpenTable({ rows }: { rows: OpenPosition[] }) {
               <div><dt>Unrealized</dt><dd className={pnlClass(row.unrealizedPnl)}>{money(row.unrealizedPnl, true)}</dd></div>
             </dl>
             <p className="when">Opened {when(row.openedAt)}</p>
-            <p className="reason">{row.reasoning}</p>
+            <Reason text={row.reasoning} />
           </article>
         ))}
       </div>
@@ -87,7 +87,7 @@ function OpenTable({ rows }: { rows: OpenPosition[] }) {
               <tr key={row.id}>
                 <td>
                   <Market market={row.market} href={row.outcomeUrl} />
-                  <p className="reason">{row.reasoning}</p>
+                  <Reason text={row.reasoning} />
                 </td>
                 <td className={`side ${row.side.toLowerCase()}`}>{row.side}</td>
                 <td className="numc">{price(row.entryPrice)}</td>
@@ -167,7 +167,7 @@ function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
             </dl>
             <p className="when">Opened {when(row.openedAt)}</p>
             <p className="when">Closed {when(row.closedAt)}</p>
-            <p className="reason">{row.reasoning}</p>
+            <Reason text={row.reasoning} />
           </article>
         ))}
       </div>
@@ -191,7 +191,7 @@ function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
               <tr key={row.id}>
                 <td>
                   <Market market={row.market} href={row.outcomeUrl} />
-                  <p className="reason">{row.reasoning}</p>
+                  <Reason text={row.reasoning} />
                 </td>
                 <td className={`side ${row.side.toLowerCase()}`}>{row.side}</td>
                 <td className="numc">{price(row.entryPrice)}</td>
@@ -207,6 +207,16 @@ function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
         </table>
       </div>
     </section>
+  );
+}
+
+function Reason({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  return (
+    <button type="button" className={open ? "reason open" : "reason"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      {text}
+    </button>
   );
 }
 

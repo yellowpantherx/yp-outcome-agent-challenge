@@ -104,6 +104,41 @@
         "no": "#ff00f2",
         "header": "rgba(5, 6, 7, 0.9)"
       }
+    },
+    "d": {
+      "id": "d",
+      "name": "Noir",
+      "vibe": "Near-black, quiet type, and hairline dividers. One number, then the book.",
+      "fonts": {
+        "ui": "var(--font-inter), Inter, sans-serif",
+        "display": "var(--font-inter), Inter, sans-serif",
+        "numeric": "var(--font-inter), Inter, sans-serif"
+      },
+      "palette": {
+        "bg": "#0b0c0f",
+        "surface": "#0b0c0f",
+        "surface-2": "#0b0c0f",
+        "text": "#f5f8ff",
+        "muted": "#9aa3b2",
+        "faint": "#6d7585",
+        "line": "rgba(245, 248, 255, 0.14)",
+        "mint": "#99ffbc",
+        "mint-bg": "transparent",
+        "loss": "#ff3d5e",
+        "loss-bg": "transparent",
+        "accent": "#f5f8ff",
+        "cyan": "#9aa3b2",
+        "magenta": "#9aa3b2",
+        "caution": "#9aa3b2",
+        "chip": "transparent",
+        "chip-text": "#f5f8ff",
+        "chart": "#f5f8ff",
+        "chart-fill": "transparent",
+        "grid": "transparent",
+        "yes": "#9aa3b2",
+        "no": "#9aa3b2",
+        "header": "rgba(11, 12, 15, 0.92)"
+      }
     }
   }
 }

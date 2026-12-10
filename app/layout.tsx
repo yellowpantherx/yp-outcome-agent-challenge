@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const bebas = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-bebas" });
 const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex" });
 
-const themeIds: ThemeId[] = ["a", "b", "c"];
+const themeIds: ThemeId[] = ["a", "b", "c", "d"];
 const theme = themes.themes[activeTheme()];
 const rootCss = `:root{${Object.entries(theme.palette)
   .map(([key, value]) => `--${key}:${value}`)

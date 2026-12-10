@@ -29,7 +29,7 @@ export function Header({
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
-    if (current === "a" || current === "b" || current === "c") setTheme(current);
+    if (current === "a" || current === "b" || current === "c" || current === "d") setTheme(current);
   }, []);
 
   function choose(id: ThemeId) {

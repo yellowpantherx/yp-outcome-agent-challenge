@@ -39,24 +39,26 @@ export function rate(wins: number, decided: number): string {
   })}%`;
 }
 
+const timeZone = "Asia/Kuala_Lumpur";
+
 const dateFmt = new Intl.DateTimeFormat("en-US", {
-  timeZone: "UTC",
+  timeZone,
   month: "short",
   day: "numeric",
   year: "numeric",
 });
 
 const timeFmt = new Intl.DateTimeFormat("en-US", {
-  timeZone: "UTC",
+  timeZone,
   hour: "numeric",
   minute: "2-digit",
 });
 
 export function when(iso: string): string {
   const date = new Date(iso);
-  return `${dateFmt.format(date)}, ${timeFmt.format(date)} UTC`;
+  return `${dateFmt.format(date)}, ${timeFmt.format(date)} MYT`;
 }
 
 export function dayLabel(iso: string): string {
-  return dateFmt.format(new Date(iso));
+  return `${dateFmt.format(new Date(iso))} MYT`;
 }

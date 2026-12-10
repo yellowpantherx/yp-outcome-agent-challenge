@@ -96,7 +96,21 @@ export type SeriesPostScore = {
   };
 };
 
-export type ThemeId = "a" | "b" | "c";
+export type ThemeId = "a" | "b" | "c" | "d";
+
+export type AgentState =
+  | "idle"
+  | "researching"
+  | "trading"
+  | "waiting"
+  | "celebrating"
+  | "licking_wounds";
+
+export type AgentStatus = {
+  state: AgentState;
+  message: string;
+  updatedAt: string;
+};
 
 export type ThemeDef = {
   id: ThemeId;
