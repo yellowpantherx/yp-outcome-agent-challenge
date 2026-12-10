@@ -1,0 +1,39 @@
+{
+  "demo": true,
+  "theme": "b",
+  "siteUrl": "",
+  "site": {
+    "name": "Outcome x YP",
+    "hero": "$1,000. One AI agent. Every trade in public.",
+    "description": "An AI trading agent trades a real $1,000 on Outcome prediction markets, in public. The book is read only. The audience earns points for supporting the series.",
+    "creatorHandle": "yellowpantherx",
+    "creatorUrl": "https://x.com/yellowpantherx",
+    "partnerName": "Outcome",
+    "partnerUrl": "https://outcome.xyz",
+    "startingBankroll": 1000,
+    "footer": "A yellowpanther challenge in partnership with Outcome."
+  },
+  "seriesRule": {
+    "author": "yellowpantherx",
+    "allKeywords": ["outcome", "agent"]
+  },
+  "scoring": {
+    "reply": 3,
+    "quote": 5,
+    "repost": 2,
+    "like": 1,
+    "likesAvailable": true,
+    "streakBonusPerPost": 2,
+    "streakBonusCap": 10,
+    "qualityMax": 5
+  },
+  "prizes": {
+    "enabled": false,
+    "title": "",
+    "description": "",
+    "tiers": [
+      { "rank": "1", "reward": "" }
+    ],
+    "terms": ""
+  }
+}

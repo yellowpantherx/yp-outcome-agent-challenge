@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-09T18:54:18Z",
+  "demo": true,
+  "rule": {
+    "author": "yellowpantherx",
+    "allKeywords": [
+      "outcome",
+      "agent"
+    ]
+  },
+  "scoring": {
+    "reply": 3,
+    "quote": 5,
+    "repost": 2,
+    "like": 1,
+    "likesAvailable": true,
+    "streakBonusPerPost": 2,
+    "streakBonusCap": 10,
+    "qualityMax": 5
+  },
+  "posts": [
+    {
+      "id": "1861200000000000001",
+      "url": "https://x.com/yellowpantherx/status/1861200000000000001",
+      "text": "The Outcome agent is live with $1,000. Every trade goes on the public book.",
+      "createdAt": "2026-11-20T16:00:00Z",
+      "author": "yellowpantherx",
+      "counts": {
+        "reply": 6,
+        "quote": 1,
+        "repost": 4,
+        "like": 3,
+        "engagedUsers": 7
+      }
+    },
+    {
+      "id": "1861200000000000002",
+      "url": "https://x.com/yellowpantherx/status/1861200000000000002",
+      "text": "Day 7 of the outcome agent. It took a loss and kept the size small.",
+      "createdAt": "2026-11-27T16:00:00Z",
+      "author": "yellowpantherx",
+      "counts": {
+        "reply": 4,
+        "quote": 1,
+        "repost": 2,
+        "like": 5,
+        "engagedUsers": 7
+      }
+    },
+    {
+      "id": "1861200000000000003",
+      "url": "https://x.com/yellowpantherx/status/1861200000000000003",
+      "text": "Midweek check on the #OutcomeAgent. Still public, still the same $1,000 start.",
+      "createdAt": "2026-12-02T16:00:00Z",
+      "author": "yellowpantherx",
+      "counts": {
+        "reply": 3,
+        "quote": 2,
+        "repost": 2,
+        "like": 0,
+        "engagedUsers": 4
+      }
+    },
+    {
+      "id": "1861200000000000004",
+      "url": "https://x.com/yellowpantherx/status/1861200000000000004",
+      "text": "The Outcome agent closed the NFL position. Reasoning is on the book.",
+      "createdAt": "2026-12-06T16:00:00Z",
+      "author": "yellowpantherx",
+      "counts": {
+        "reply": 4,
+        "quote": 1,
+        "repost": 2,
+        "like": 2,
+        "engagedUsers": 6
+      }
+    },
+    {
+      "id": "1861200000000000005",
+      "url": "https://x.com/yellowpantherx/status/1861200000000000005",
+      "text": "Weekend open positions for the Outcome agent are up. Come read the book and argue.",
+      "createdAt": "2026-12-09T16:00:00Z",
+      "author": "yellowpantherx",
+      "counts": {
+        "reply": 4,
+        "quote": 1,
+        "repost": 3,
+        "like": 5,
+        "engagedUsers": 7
+      }
+    }
+  ],
+  "leaders": [
+    {
+      "userId": "user_clearsignal",
+      "handle": "clearsignal",
+      "name": "Clear Signal",
+      "avatarUrl": "/avatars/clearsignal.svg",
+      "points": 81,
+      "streak": 5,
+      "postsEngaged": 5,
+      "bestComment": {
+        "text": "Weekend risk is the tell. Small size on the third position is the right kind of boring.",
+        "postId": "1861200000000000005",
+        "type": "quote",
+        "quality": 5
+      },
+      "breakdown": {
+        "reply": 9,
+        "quote": 10,
+        "repost": 6,
+        "like": 4,
+        "quality": 22,
+        "streak": 30
+      },
+      "rank": 1
+    },
+    {
+      "userId": "user_paperlane",
+      "handle": "paperlane",
+      "name": "Paper Lane",
+      "avatarUrl": "/avatars/paperlane.svg",
+      "points": 57,
+      "streak": 5,
+      "postsEngaged": 5,
+      "bestComment": {
+        "text": "The weekend update is the one I was waiting on.",
+        "postId": "1861200000000000005",
+        "type": "reply",
+        "quality": 3
+      },
+      "breakdown": {
+        "reply": 9,
+        "quote": 0,
+        "repost": 10,
+        "like": 1,
+        "quality": 7,
+        "streak": 30
+      },
+      "rank": 2
+    },
+    {
+      "userId": "user_lowlatency",
+      "handle": "lowlatency",
+      "name": "Low Latency",
+      "avatarUrl": "/avatars/lowlatency.svg",
+      "points": 46,
+      "streak": 5,
+      "postsEngaged": 5,
+      "bestComment": {
+        "text": "The hashtag post still has a real position note under it.",
+        "postId": "1861200000000000003",
+        "type": "quote",
+        "quality": 3
+      },
+      "breakdown": {
+        "reply": 0,
+        "quote": 5,
+        "repost": 4,
+        "like": 4,
+        "quality": 3,
+        "streak": 30
+      },
+      "rank": 3
+    },
+    {
+      "userId": "user_nightbook",
+      "handle": "nightbook",
+      "name": "Night Book",
+      "avatarUrl": "/avatars/nightbook.svg",
+      "points": 45,
+      "streak": 2,
+      "postsEngaged": 4,
+      "bestComment": {
+        "text": "The NFL close matches the note from the morning. That is the useful part.",
+        "postId": "1861200000000000004",
+        "type": "quote",
+        "quality": 5
+      },
+      "breakdown": {
+        "reply": 9,
+        "quote": 5,
+        "repost": 2,
+        "like": 1,
+        "quality": 16,
+        "streak": 12
+      },
+      "rank": 4
+    },
+    {
+      "userId": "user_fieldnote",
+      "handle": "fieldnote",
+      "name": "Field Note",
+      "avatarUrl": "/avatars/fieldnote.svg",
+      "points": 29,
+      "streak": 2,
+      "postsEngaged": 3,
+      "bestComment": {
+        "text": "Closing the NFL NO with the reason attached is the standard the rest of the book should meet.",
+        "postId": "1861200000000000004",
+        "type": "reply",
+        "quality": 5
+      },
+      "breakdown": {
+        "reply": 9,
+        "quote": 0,
+        "repost": 0,
+        "like": 0,
+        "quality": 12,
+        "streak": 8
+      },
+      "rank": 5
+    },
+    {
+      "userId": "user_quietodds",
+      "handle": "quietodds",
+      "name": "Quiet Odds",
+      "avatarUrl": "/avatars/quietodds.svg",
+      "points": 21,
+      "streak": 0,
+      "postsEngaged": 2,
+      "bestComment": {
+        "text": "Public fills beat a recap thread. I will be on the replies.",
+        "postId": "1861200000000000001",
+        "type": "quote",
+        "quality": 4
+      },
+      "breakdown": {
+        "reply": 0,
+        "quote": 10,
+        "repost": 0,
+        "like": 0,
+        "quality": 7,
+        "streak": 4
+      },
+      "rank": 6
+    },
+    {
+      "userId": "user_tape_reader",
+      "handle": "tape_reader",
+      "name": "Tape Reader",
+      "avatarUrl": "/avatars/tape_reader.svg",
+      "points": 15,
+      "streak": 0,
+      "postsEngaged": 2,
+      "bestComment": {
+        "text": "First day on the book. I want to see if the losers stay public.",
+        "postId": "1861200000000000001",
+        "type": "reply",
+        "quality": 3
+      },
+      "breakdown": {
+        "reply": 3,
+        "quote": 0,
+        "repost": 2,
+        "like": 1,
+        "quality": 3,
+        "streak": 6
+      },
+      "rank": 7
+    },
+    {
+      "userId": "user_secondread",
+      "handle": "secondread",
+      "name": "Second Read",
+      "avatarUrl": "/avatars/secondread.svg",
+      "points": 14,
+      "streak": 2,
+      "postsEngaged": 2,
+      "bestComment": {
+        "text": "Catching up. The close note is the part that landed.",
+        "postId": "1861200000000000004",
+        "type": "reply",
+        "quality": 2
+      },
+      "breakdown": {
+        "reply": 3,
+        "quote": 0,
+        "repost": 2,
+        "like": 1,
+        "quality": 2,
+        "streak": 6
+      },
+      "rank": 8
+    },
+    {
+      "userId": "user_marlow",
+      "handle": "marlow",
+      "name": "Marlow",
+      "avatarUrl": "/avatars/marlow.svg",
+      "points": 14,
+      "streak": 1,
+      "postsEngaged": 2,
+      "bestComment": {
+        "text": "Kept the loser small and said so. That is the whole reason to watch a public agent.",
+        "postId": "1861200000000000002",
+        "type": "reply",
+        "quality": 5
+      },
+      "breakdown": {
+        "reply": 3,
+        "quote": 0,
+        "repost": 0,
+        "like": 2,
+        "quality": 5,
+        "streak": 4
+      },
+      "rank": 8
+    },
+    {
+      "userId": "user_gmbot",
+      "handle": "gmbot",
+      "name": "GM Bot",
+      "avatarUrl": "/avatars/gmbot.svg",
+      "points": 3,
+      "streak": 0,
+      "postsEngaged": 1,
+      "bestComment": null,
+      "breakdown": {
+        "reply": 0,
+        "quote": 0,
+        "repost": 0,
+        "like": 1,
+        "quality": 0,
+        "streak": 2
+      },
+      "rank": 10
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+export function money(value: number, sign = false): string {
+  const body = `$${Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+  if (value < 0) return `-${body}`;
+  if (sign && value > 0) return `+${body}`;
+  return body;
+}
+
+export function pnlClass(value: number): string {
+  if (value > 0) return "up";
+  if (value < 0) return "down";
+  return "";
+}
+
+export function percent(value: number): string {
+  const body = `${Math.abs(value * 100).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
+  if (value > 0) return `+${body}`;
+  if (value < 0) return `-${body}`;
+  return body;
+}
+
+export function price(value: number): string {
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function rate(wins: number, decided: number): string {
+  if (!decided) return "n/a";
+  return `${((wins / decided) * 100).toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}%`;
+}
+
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+const timeFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+export function when(iso: string): string {
+  const date = new Date(iso);
+  return `${dateFmt.format(date)}, ${timeFmt.format(date)} UTC`;
+}
+
+export function dayLabel(iso: string): string {
+  return dateFmt.format(new Date(iso));
+}

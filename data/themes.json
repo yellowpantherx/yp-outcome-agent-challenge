@@ -1,0 +1,109 @@
+{
+  "themes": {
+    "a": {
+      "id": "a",
+      "name": "Daybook",
+      "vibe": "A clean light reading layout with wide margins and quiet type.",
+      "fonts": {
+        "ui": "var(--font-inter), Inter, sans-serif",
+        "display": "var(--font-inter), Inter, sans-serif",
+        "numeric": "var(--font-inter), Inter, sans-serif"
+      },
+      "palette": {
+        "bg": "#f5f8ff",
+        "surface": "#ffffff",
+        "surface-2": "#e7eef8",
+        "text": "#0b0c0f",
+        "muted": "#3a4456",
+        "faint": "#5c6b82",
+        "line": "#d5e0f0",
+        "mint": "#04503c",
+        "mint-bg": "#e5ffee",
+        "loss": "#8b1a2b",
+        "loss-bg": "#ffd9e1",
+        "accent": "#0b0c0f",
+        "cyan": "#007c86",
+        "magenta": "#a3009e",
+        "caution": "#ff8825",
+        "chip": "#0b0c0f",
+        "chip-text": "#f5f8ff",
+        "chart": "#0b0c0f",
+        "chart-fill": "rgba(11, 12, 15, 0.08)",
+        "grid": "rgba(11, 12, 15, 0.08)",
+        "yes": "#04503c",
+        "no": "#8b1a2b",
+        "header": "rgba(245, 248, 255, 0.9)"
+      }
+    },
+    "b": {
+      "id": "b",
+      "name": "Tape",
+      "vibe": "A dark trading terminal with dense panels and mint figures on black.",
+      "fonts": {
+        "ui": "var(--font-inter), Inter, sans-serif",
+        "display": "var(--font-inter), Inter, sans-serif",
+        "numeric": "var(--font-plex), 'IBM Plex Mono', ui-monospace, monospace"
+      },
+      "palette": {
+        "bg": "#0b0c0f",
+        "surface": "#171717",
+        "surface-2": "#111217",
+        "text": "#f5f8ff",
+        "muted": "#c2d6ff",
+        "faint": "#8b97ad",
+        "line": "rgba(194, 214, 255, 0.14)",
+        "mint": "#99ffbc",
+        "mint-bg": "rgba(153, 255, 188, 0.12)",
+        "loss": "#ff3d5e",
+        "loss-bg": "rgba(255, 61, 94, 0.12)",
+        "accent": "#f5f8ff",
+        "cyan": "#00ffff",
+        "magenta": "#ff00f2",
+        "caution": "#ff8825",
+        "chip": "#f5f8ff",
+        "chip-text": "#0b0c0f",
+        "chart": "#99ffbc",
+        "chart-fill": "rgba(153, 255, 188, 0.16)",
+        "grid": "rgba(194, 214, 255, 0.08)",
+        "yes": "#99ffbc",
+        "no": "#ff3d5e",
+        "header": "rgba(11, 12, 15, 0.92)"
+      }
+    },
+    "c": {
+      "id": "c",
+      "name": "Signal",
+      "vibe": "A bold social layout with poster numbers made for an X screenshot.",
+      "fonts": {
+        "ui": "var(--font-inter), Inter, sans-serif",
+        "display": "var(--font-bebas), 'Bebas Neue', sans-serif",
+        "numeric": "var(--font-bebas), 'Bebas Neue', sans-serif"
+      },
+      "palette": {
+        "bg": "#050607",
+        "surface": "#101216",
+        "surface-2": "#16181f",
+        "text": "#f5f8ff",
+        "muted": "#c2d6ff",
+        "faint": "#8b97ad",
+        "line": "rgba(0, 255, 255, 0.28)",
+        "mint": "#99ffbc",
+        "mint-bg": "rgba(153, 255, 188, 0.14)",
+        "loss": "#ff3d5e",
+        "loss-bg": "rgba(255, 61, 94, 0.14)",
+        "accent": "#00ffff",
+        "cyan": "#00ffff",
+        "magenta": "#ff00f2",
+        "caution": "#ff8825",
+        "chip": "#00ffff",
+        "chip-text": "#041014",
+        "chart": "#00ffff",
+        "chart-fill": "rgba(255, 0, 242, 0.18)",
+        "grid": "rgba(0, 255, 255, 0.1)",
+        "yes": "#99ffbc",
+        "no": "#ff00f2",
+        "header": "rgba(5, 6, 7, 0.9)"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "fetchedAt": "2026-12-10",
+  "wordmark": {
+    "file": "outcome-logo-on-dark.svg",
+    "source": "https://outcome.xyz/logo.svg",
+    "note": "Full-color mark (cyan #00FFFF, magenta #FF00F2) plus wordmark #F5F8FF, as served by outcome.xyz."
+  },
+  "wordmarkOnLight": {
+    "file": "outcome-logo-on-light.svg",
+    "source": "https://outcome.xyz/logo.svg",
+    "note": "Same SVG. Wordmark fill changed from #F5F8FF to #0B0C0F so it reads on the light theme. The mark colors are unchanged."
+  },
+  "lockupMono": {
+    "file": "outcome-lockup-mono.svg",
+    "source": "https://outcome.xyz/lockup-dark-gray.svg",
+    "note": "Monochrome lockup served by outcome.xyz. Fill is #F5F5F5."
+  },
+  "markMonoOnDark": {
+    "file": "outcome-mark-mono-on-dark.svg",
+    "source": "https://cdn.outcome.xyz/assets/favicon/icon-dark.svg"
+  },
+  "markMonoOnLight": {
+    "file": "outcome-mark-mono-on-light.svg",
+    "source": "https://cdn.outcome.xyz/assets/favicon/icon-light.svg"
+  },
+  "mark": {
+    "file": "outcome-mark.svg",
+    "source": "https://outcome.xyz/logo.svg",
+    "note": "The two mark paths cropped from the wordmark SVG."
+  },
+  "palette": "Recorded in data/themes.json from outcome.xyz CSS custom properties (--oc-black, --oc-primary, --oc-primary-light, --oc-green, --oc-red, --oc-caution, --oc-cyan, --oc-purple) on 2026-12-10.",
+  "type": "Inter, IBM Plex Mono, and Bebas Neue are loaded by outcome.xyz. PP Neue Corp is also on their site but is a commercial face and is not included here.",
+  "notUsed": "Outcome tokens --oc-yellow (#fc0), gold, and lime gradient stops are intentionally unused. YP has no brand color on this site."
+}
