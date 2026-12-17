@@ -271,7 +271,8 @@ function FitPanel({
       </div>
       <div className="op-fit-right">
         <div className="op-fit-goal">
-          <p className="op-fit-goal-h">GOAL: $1K &gt; $10K</p>
+          <p className="op-fit-goal-kicker">GOAL</p>
+          <p className="op-fit-goal-h">$1K &gt; $10K</p>
           <div
             className="op-fit-track"
             role="progressbar"

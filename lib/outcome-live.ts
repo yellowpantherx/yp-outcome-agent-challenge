@@ -10,12 +10,18 @@ export type LiveConfig = {
   startTime: number;
 };
 
+export type LiveMarket = {
+  title: string;
+  stat: string;
+};
+
 export type LiveSnapshot = {
   equity: number;
   series: EquityPoint[];
   open: OpenPosition[];
   closed: ClosedTrade[];
   flowNote: string;
+  markets: LiveMarket[];
   updatedAt: number;
 };
 
@@ -357,9 +363,53 @@ async function loadMeta(now: number): Promise<MetaCache> {
   return metaCache;
 }
 
+function shortMarketName(row: OutcomeRow | undefined, templates: Map<string, string>, outcomeId: number): string {
+  const fields = parseFields(row?.description || "");
+  if (fields.shortNameA && fields.shortNameB) return `${fields.shortNameA} v ${fields.shortNameB}`;
+  if (fields.participant) return fields.participant;
+  if (fields.perp && fields.target) return `${fields.perp} ${fields.target}`;
+  const title = marketTitle(row, templates, outcomeId);
+  return title.length > 28 ? `${title.slice(0, 28).trim()}...` : title;
+}
+
+function compactUsd(value: number): string {
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${Math.round(value / 1_000)}K`;
+  return `$${Math.round(value)}`;
+}
+
+type SpotCtx = { coin?: string; dayNtlVlm?: string; midPx?: string };
+
+export function topMarketsByVolume(
+  contexts: SpotCtx[],
+  outcomes: Map<number, OutcomeRow>,
+  templates: Map<string, string>,
+): LiveMarket[] {
+  const grouped = new Map<number, { volume: number; sides: { side: number; mid: number }[] }>();
+  for (const ctx of contexts) {
+    const coin = ctx.coin || "";
+    if (!coin.startsWith("#")) continue;
+    const parsed = parseOutcomeCoin(coin);
+    if (!parsed) continue;
+    const bucket = grouped.get(parsed.outcomeId) || { volume: 0, sides: [] };
+    bucket.volume += num(ctx.dayNtlVlm);
+    bucket.sides.push({ side: parsed.side, mid: num(ctx.midPx) });
+    grouped.set(parsed.outcomeId, bucket);
+  }
+  return [...grouped.entries()]
+    .sort((a, b) => b[1].volume - a[1].volume)
+    .slice(0, 3)
+    .map(([outcomeId, bucket]) => {
+      const row = outcomes.get(outcomeId);
+      const yes = bucket.sides.find((side) => sideLabel(row, side.side).toLowerCase() === "yes");
+      const stat = yes ? `Yes ${yes.mid.toFixed(2)}` : compactUsd(bucket.volume);
+      return { title: shortMarketName(row, templates, outcomeId), stat };
+    });
+}
+
 export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promise<LiveSnapshot> {
   const user = config.walletAddress;
-  const [spot, perps, mids, fills, portfolio, ledger, meta] = await Promise.all([
+  const [spot, perps, mids, fills, portfolio, ledger, meta, spotCtx] = await Promise.all([
     info<{ balances?: BalanceRow[] }>({ type: "spotClearinghouseState", user }),
     info<{ marginSummary?: { accountValue?: string } }>({ type: "clearinghouseState", user }),
     info<Record<string, string>>({ type: "allMids" }),
@@ -367,6 +417,7 @@ export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promis
     info<PortfolioRow[]>({ type: "portfolio", user }),
     info<LedgerRow[]>({ type: "userNonFundingLedgerUpdates", user }),
     loadMeta(now),
+    info<[unknown, SpotCtx[]]>({ type: "spotMetaAndAssetCtxs" }),
   ]);
   const balances = spot.balances || [];
   const accountValue = num(perps.marginSummary?.accountValue);
@@ -378,6 +429,7 @@ export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promis
     open: openPositionsFromBalances(balances, mids, fills, meta.outcomes, meta.templates),
     closed: closedTradesFromFills(fills, meta.outcomes, meta.templates),
     flowNote: laterFlowNote(ledger, user, config.startTime),
+    markets: topMarketsByVolume(spotCtx[1] || [], meta.outcomes, meta.templates),
     updatedAt: now,
   };
 }

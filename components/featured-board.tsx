@@ -7,6 +7,7 @@ export type FeaturedItem = {
   title: string;
   side?: "YES" | "NO";
   odds?: number;
+  stat?: string;
   note?: string;
   url: string;
 };
@@ -24,7 +25,7 @@ export function FeaturedBoard({
   outcomeRef: string;
   variant: "wall" | "strip";
 }) {
-  const list = items.slice(0, 4);
+  const list = items.slice(0, 3);
   const [start, setStart] = useState(0);
   const [reduced, setReduced] = useState(false);
 
@@ -42,9 +43,7 @@ export function FeaturedBoard({
     return () => window.clearInterval(timer);
   }, [reduced, list.length]);
 
-  const visible = list.length <= PAGE || reduced
-    ? list.slice(0, PAGE)
-    : [0, 1].map((offset) => list[(start + offset) % list.length]);
+  const visible = list.length <= 3 || reduced ? list : [0, 1].map((offset) => list[(start + offset) % list.length]);
 
   return (
     <div className={variant === "wall" ? "featured-board" : "featured-strip"} aria-label="Featured markets this week">
@@ -69,8 +68,9 @@ function FeaturedCard({ item, outcomeRef }: { item: FeaturedItem; outcomeRef: st
     <>
       <span className="featured-title">{item.title}</span>
       <span className="featured-meta">
-        {item.side ? item.side : ""}
-        {typeof item.odds === "number" ? ` ${item.odds.toFixed(2)}` : ""}
+        {item.stat
+          ? item.stat
+          : `${item.side ? item.side : ""}${typeof item.odds === "number" ? ` ${item.odds.toFixed(2)}` : ""}`}
       </span>
       {item.note ? <span className="featured-note">{item.note}</span> : null}
       {href ? <span className="featured-go">View market</span> : null}

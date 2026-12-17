@@ -27,7 +27,7 @@ type Props = {
 
 function placeholder(startBalance: number, startTime: number): LiveSnapshot {
   const point: EquityPoint = { t: new Date(startTime).toISOString(), equity: startBalance };
-  return { equity: startBalance, series: [point], open: [], closed: [], flowNote: "", updatedAt: 0 };
+  return { equity: startBalance, series: [point], open: [], closed: [], flowNote: "", markets: [], updatedAt: 0 };
 }
 
 export function LiveBook(props: Props) {
@@ -77,11 +77,14 @@ export function LiveBook(props: Props) {
       closed={book.closed}
       leaders={props.leaders}
       posts={props.posts}
-      status={props.status}
+      status={{ ...props.status, message: book.markets.length ? "Top 3 by volume" : "" }}
       scoring={props.scoring}
       prizes={props.prizes}
       author={props.author}
-      featured={props.featured}
+      featured={{
+        weekLabel: "Top 3 markets by volume",
+        items: book.markets.map((market) => ({ title: market.title, stat: market.stat, url: "" })),
+      }}
       outcomeRef={props.outcomeRef}
       rulesTitle={props.rulesTitle}
       rules={props.rules}
