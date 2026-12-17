@@ -109,7 +109,7 @@ function Command(props: BoardProps) {
       <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
         <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
       </ListTile>
-      <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+      <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
         <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
       </ListTile>
     </div>
@@ -166,7 +166,7 @@ function Stage(props: BoardProps) {
         <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
           <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
         </ListTile>
-        <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+        <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
           <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
         </ListTile>
       </div>
@@ -202,6 +202,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
       <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
       <section className="op-tile op-phone-list">
         <div className="op-tile-body">
+          {tab === "leaders" ? <p className="op-tile-note">{LEADER_NOTE}</p> : null}
           {rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />}
         </div>
         <button className="op-more" type="button" onClick={() => props.onShow(tab === "leaders" ? "leaders" : tab === "closed" ? "closed" : "open")}>
@@ -237,11 +238,6 @@ type BoardProps = {
   onShow: (drawer: Drawer) => void;
 };
 
-function rangeLabel(start: number, target: number) {
-  const short = (value: number) => (value >= 1000 && value % 1000 === 0 ? `$${Math.round(value / 1000)}K` : money(value));
-  return `${short(start)} to ${short(target)}`;
-}
-
 function FitPanel({
   summary,
   title,
@@ -264,37 +260,41 @@ function FitPanel({
   const items = rules.map((rule) => rule.trim()).filter(Boolean).slice(0, 5);
   return (
     <div className="op-fit">
-      <div className="op-fit-bal">
-        <p className="op-fit-now">{money(summary.current)}</p>
-        <p className={`op-fit-pnl ${pnlClass(summary.pnl)}`}>
-          {money(summary.pnl, true)} <span>{percent(summary.pnlPct)}</span>
-        </p>
-      </div>
-      <EquityChart compact points={summary.series} start={summary.start} goal={GOAL_TARGET} />
-      <div className="op-fit-goal">
-        <p className="op-fit-goal-h">
-          <span>Goal</span>
-          <strong>{rangeLabel(summary.start, GOAL_TARGET)}</strong>
-          <em>{goal.reached ? "Reached" : `${way} · ${money(goal.remaining)} to go`}</em>
-        </p>
-        <div
-          className="op-fit-track"
-          role="progressbar"
-          aria-valuemin={summary.start}
-          aria-valuemax={GOAL_TARGET}
-          aria-valuenow={Math.round(summary.current * 100) / 100}
-          aria-label="Progress from the starting balance to the goal"
-        >
-          <span style={{ width: `${goal.ratio * 100}%` }} />
+      <div className="op-fit-left">
+        <div className="op-fit-bal">
+          <p className="op-fit-now">{money(summary.current)}</p>
+          <p className={`op-fit-pnl ${pnlClass(summary.pnl)}`}>
+            {money(summary.pnl, true)} <span>{percent(summary.pnlPct)}</span>
+          </p>
         </div>
+        <EquityChart compact points={summary.series} start={summary.start} goal={GOAL_TARGET} />
       </div>
-      {items.length ? (
-        <ol className="op-fit-rules" aria-label={title || "Rules"}>
-          {items.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ol>
-      ) : null}
+      <div className="op-fit-right">
+        <div className="op-fit-goal">
+          <p className="op-fit-goal-h">GOAL: $1K &gt; $10K</p>
+          <div
+            className="op-fit-track"
+            role="progressbar"
+            aria-valuemin={summary.start}
+            aria-valuemax={GOAL_TARGET}
+            aria-valuenow={Math.round(summary.current * 100) / 100}
+            aria-label="Progress from the starting balance to the goal"
+          >
+            <span style={{ width: `${goal.ratio * 100}%` }} />
+          </div>
+          <p className="op-fit-goal-meta">{goal.reached ? "Reached" : `${way} · ${money(goal.remaining)} to go`}</p>
+        </div>
+        {items.length ? (
+          <div className="op-fit-rules-block">
+            <h2>{title || "Rules"}</h2>
+            <ol className="op-fit-rules">
+              {items.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+      </div>
       {walletUrl ? (
         <p className="op-fit-live">
           {liveUpdatedAt ? `Live from Hyperliquid, updated ${clockMYT(liveUpdatedAt)}` : "Live from Hyperliquid"}
@@ -335,10 +335,16 @@ function Balance({
   );
 }
 
-function ListTile({ title, count, onShow, children }: { title: string; count: number; onShow: () => void; children: React.ReactNode }) {
+function ListTile({ title, count, note, onShow, children }: { title: string; count: number; note?: string; onShow: () => void; children: React.ReactNode }) {
   return (
     <section className="op-tile">
-      <header className="op-tile-h"><h2>{title}</h2><span>{count}</span></header>
+      <header className="op-tile-h">
+        <div>
+          <h2>{title}</h2>
+          {note ? <p className="op-tile-note">{note}</p> : null}
+        </div>
+        <span>{count}</span>
+      </header>
       <div className="op-tile-body">{children}</div>
       <button className="op-more" type="button" onClick={onShow}>Show all</button>
     </section>
@@ -423,6 +429,8 @@ function TabBar<T extends string>({
     </div>
   );
 }
+
+const LEADER_NOTE = "Most active engagers for the Outcome Agent challenge on YP's X";
 
 const PHONE_TABS: { id: PhoneTab; label: string }[] = [
   { id: "open", label: "Open" },

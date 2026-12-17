@@ -74,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         ) : null}
         <LayoutMode initial={activeLayout()}>
-          <Header creatorUrl={config.site.creatorUrl} title={config.site.hero} />
+          <Header creatorUrl={config.site.creatorUrl} />
           <main className="wrap">{children}</main>
         </LayoutMode>
         <Footer creatorUrl={config.site.creatorUrl} prizesEnabled={config.prizes.enabled} />
