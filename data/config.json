@@ -1,5 +1,9 @@
 {
-  "demo": true,
+  "demo": false,
+  "walletAddress": "0x601ed0d7c841fda7e9aec9c2b22a7ea089b1db03",
+  "refreshSeconds": 30,
+  "startBalance": 1000,
+  "startTime": 1797500469116,
   "theme": "d",
   "layout": "e3",
   "outcomeRef": "",

@@ -1,4 +1,4 @@
-export type Side = "YES" | "NO";
+export type Side = string;
 export type TradeOutcome = "win" | "loss" | "push";
 
 export type OpenPosition = {

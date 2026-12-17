@@ -300,10 +300,21 @@ html:has(.op) .footer-disclaimer {
   overflow: hidden;
 }
 .op-fit-rules li {
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 12px;
+  line-height: 1.3;
   color: #f5f8ff;
 }
+.op-fit-live {
+  margin: 0;
+  color: #9aa3b2;
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-fit-live a { color: #c2d6ff; margin-left: 6px; }
+.op-fit-live span { margin-left: 6px; }
 .op-fit-rules li::marker {
   color: #c2d6ff;
   font-variant-numeric: tabular-nums;
@@ -700,7 +711,8 @@ a.featured-card:focus-visible {
 .op-phone .op-fit-now { font-size: 1.15rem; }
 .op-phone .op-fit-pnl { font-size: 0.95rem; }
 .op-phone .eq-chart { height: 52px; flex: none; max-height: none; min-height: 0; }
-.op-phone .op-fit-rules li { font-size: 11px; line-height: 1.25; }
+.op-phone .op-fit-rules li { font-size: 12px; line-height: 1.3; }
+.op-phone .op-fit-live { white-space: normal; }
 .op-phone .op-phone-list { overflow: visible; }
 .op-phone .op-phone-list .op-tile-body { overflow: visible; flex: none; }
 .op-phone .op-lines { height: auto; }

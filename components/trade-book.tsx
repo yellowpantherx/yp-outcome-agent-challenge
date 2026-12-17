@@ -34,10 +34,11 @@ function OpenTable({ rows }: { rows: OpenPosition[] }) {
       <div className="toolbar">
         <label>
           Side
-          <select value={side} onChange={(event) => setSide(event.target.value as "all" | Side)}>
+          <select value={side} onChange={(event) => setSide(event.target.value)}>
             <option value="all">All</option>
-            <option value="YES">YES</option>
-            <option value="NO">NO</option>
+            {[...new Set(rows.map((row) => row.side).filter(Boolean))].sort().map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -123,10 +124,11 @@ function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
       <div className="toolbar">
         <label>
           Side
-          <select value={side} onChange={(event) => setSide(event.target.value as "all" | Side)}>
+          <select value={side} onChange={(event) => setSide(event.target.value)}>
             <option value="all">All</option>
-            <option value="YES">YES</option>
-            <option value="NO">NO</option>
+            {[...new Set(rows.map((row) => row.side).filter(Boolean))].sort().map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
           </select>
         </label>
         <label>

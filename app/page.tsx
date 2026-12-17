@@ -1,3 +1,4 @@
+import { LiveBook } from "@/components/live-book";
 import { OnePager } from "@/components/one-pager";
 import agentStatus from "@/data/agent_status.json";
 import config from "@/data/config.json";
@@ -22,26 +23,34 @@ export const metadata = pageMeta({
   alt: "Public book for a $1,000 AI agent challenge",
 });
 
+const shared = {
+  sentence: config.site.hero,
+  leaders: leaderboard.leaders as Leader[],
+  posts: leaderboard.posts as SeriesPostScore[],
+  status: agentStatus as AgentStatus,
+  scoring: config.scoring,
+  prizes: config.prizes,
+  author: config.seriesRule.author,
+  featured: { weekLabel: featured.weekLabel, items: featured.items as FeaturedItem[] },
+  outcomeRef: config.outcomeRef,
+  rulesTitle: rulesFile.title,
+  rules: rulesFile.rules,
+};
+
 export default function Page() {
+  if (!config.demo) {
+    return (
+      <LiveBook
+        {...shared}
+        walletAddress={config.walletAddress}
+        refreshSeconds={config.refreshSeconds}
+        startBalance={config.startBalance}
+        startTime={config.startTime}
+      />
+    );
+  }
   const open = trades.open as OpenPosition[];
   const closed = trades.closed as ClosedTrade[];
   const summary = summarize(equity.points, closed, equity.startingBalance || config.site.startingBankroll);
-  return (
-    <OnePager
-      sentence={config.site.hero}
-      summary={summary}
-      open={open}
-      closed={closed}
-      leaders={leaderboard.leaders as Leader[]}
-      posts={leaderboard.posts as SeriesPostScore[]}
-      status={agentStatus as AgentStatus}
-      scoring={config.scoring}
-      prizes={config.prizes}
-      author={config.seriesRule.author}
-      featured={{ weekLabel: featured.weekLabel, items: featured.items as FeaturedItem[] }}
-      outcomeRef={config.outcomeRef}
-      rulesTitle={rulesFile.title}
-      rules={rulesFile.rules}
-    />
-  );
+  return <OnePager {...shared} summary={summary} open={open} closed={closed} />;
 }

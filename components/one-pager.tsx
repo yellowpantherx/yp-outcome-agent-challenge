@@ -5,7 +5,7 @@ import { AgentRoom } from "@/components/agent-room";
 import { EquityChart } from "@/components/equity-chart";
 import { FeaturedBoard, type FeaturedItem } from "@/components/featured-board";
 import { Sparkline } from "@/components/sparkline";
-import { money, percent, pnlClass, rate, whenShort } from "@/lib/format";
+import { clockMYT, money, percent, pnlClass, rate, whenShort } from "@/lib/format";
 import type { LayoutId } from "@/lib/layout-id";
 import { GOAL_TARGET, goalProgress } from "@/lib/metrics";
 import type {
@@ -17,7 +17,6 @@ import type {
   PrizesConfig,
   ScoringConfig,
   SeriesPostScore,
-  Side,
   TradeOutcome,
 } from "@/lib/types";
 import { useLayoutMode } from "./layout-mode";
@@ -51,6 +50,9 @@ export function OnePager(props: {
   outcomeRef: string;
   rulesTitle: string;
   rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
 }) {
   const { layout } = useLayoutMode();
   const [phone, setPhone] = useState(false);
@@ -153,7 +155,7 @@ function Stage(props: BoardProps) {
     <div className="op-e3">
       <section className="op-stage">
         <div className="op-stage-readout">
-          <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
+          <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
         </div>
         <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
       </section>
@@ -182,7 +184,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           <div className="op-stage">
             <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
-              <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
+              <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
             </div>
           </div>
         ) : (
@@ -225,6 +227,9 @@ type BoardProps = {
   outcomeRef: string;
   rulesTitle: string;
   rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
   openRows: OpenPosition[];
   closedRows: ClosedTrade[];
   note: string | null;
@@ -237,7 +242,21 @@ function rangeLabel(start: number, target: number) {
   return `${short(start)} to ${short(target)}`;
 }
 
-function FitPanel({ summary, title, rules }: { summary: Summary; title: string; rules: string[] }) {
+function FitPanel({
+  summary,
+  title,
+  rules,
+  liveUpdatedAt,
+  walletUrl,
+  flowNote,
+}: {
+  summary: Summary;
+  title: string;
+  rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
+}) {
   const goal = goalProgress(summary.current, summary.start, GOAL_TARGET);
   const pct = goal.ratio * 100;
   const digits = pct > 0 && pct < 10 ? 1 : 0;
@@ -275,6 +294,13 @@ function FitPanel({ summary, title, rules }: { summary: Summary; title: string; 
             <li key={rule}>{rule}</li>
           ))}
         </ol>
+      ) : null}
+      {walletUrl ? (
+        <p className="op-fit-live">
+          {liveUpdatedAt ? `Live from Hyperliquid, updated ${clockMYT(liveUpdatedAt)}` : "Live from Hyperliquid"}
+          <a href={walletUrl} target="_blank" rel="noopener noreferrer">Wallet</a>
+          {flowNote ? <span>{flowNote}</span> : null}
+        </p>
       ) : null}
     </div>
   );
@@ -335,23 +361,25 @@ function TradeLines({
       {rows.map((row) => {
         const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
         const time = "closedAt" in row ? row.closedAt : row.openedAt;
-        const active = note === row.reasoning;
-        return (
-          <button
-            key={row.id}
-            type="button"
-            className={active ? "op-line on" : "op-line"}
-            onClick={() => setNote(active ? null : row.reasoning)}
-          >
+        const reasoning = row.reasoning.trim();
+        const active = reasoning !== "" && note === reasoning;
+        const body = (
+          <>
             <span className="op-line-market">{row.market}</span>
             <span className="op-line-side">{row.side}</span>
             <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
-            <span className="op-line-time">{whenShort(time)}</span>
-            {active ? <span className="op-line-note">{row.reasoning}</span> : null}
+            <span className="op-line-time">{time ? whenShort(time) : ""}</span>
+            {active ? <span className="op-line-note">{reasoning}</span> : null}
+          </>
+        );
+        if (!reasoning) return <div key={row.id} className="op-line">{body}</div>;
+        return (
+          <button key={row.id} type="button" className={active ? "op-line on" : "op-line"} onClick={() => setNote(active ? null : reasoning)}>
+            {body}
           </button>
         );
       })}
-      {rows.length === 0 ? <p className="op-empty">{kind === "open" ? "No open positions." : "No closed trades."}</p> : null}
+      {rows.length === 0 ? <p className="op-empty">{kind === "open" ? "No open positions yet" : "No trades yet"}</p> : null}
     </div>
   );
 }
@@ -424,8 +452,12 @@ function HowPoints({ scoring, author, prizes }: { scoring: ScoringConfig; author
   );
 }
 
+function sideChoices(rows: Array<{ side: string }>): string[] {
+  return [...new Set(rows.map((row) => row.side).filter(Boolean))].sort();
+}
+
 function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "setNote" | "onShow"> & { drawer: Exclude<Drawer, null>; onClose: () => void }) {
-  const [side, setSide] = useState<"all" | Side>("all");
+  const [side, setSide] = useState<string>("all");
   const [outcome, setOutcome] = useState<"all" | TradeOutcome>("all");
   const [sort, setSort] = useState("new");
   const [query, setQuery] = useState("");
@@ -445,6 +477,7 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
     return [];
   }, [props.drawer, props.open, props.closed, side, outcome, sort]);
 
+  const sideOptions = sideChoices(props.drawer === "closed" ? props.closed : props.open);
   const leaders = props.leaders.filter((row) => {
     const needle = query.trim().toLowerCase().replace(/^@/, "");
     if (!needle) return true;
@@ -462,10 +495,11 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
         {props.drawer === "open" || props.drawer === "closed" ? (
           <div className="op-filters">
             <label>Side
-              <select value={side} onChange={(event) => setSide(event.target.value as "all" | Side)}>
+              <select value={sideOptions.includes(side) ? side : "all"} onChange={(event) => setSide(event.target.value)}>
                 <option value="all">All</option>
-                <option value="YES">YES</option>
-                <option value="NO">NO</option>
+                {sideOptions.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
               </select>
             </label>
             {props.drawer === "closed" ? (
@@ -511,29 +545,41 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
               <HowPoints {...props} />
             </>
           ) : null}
-          {props.drawer === "open" || props.drawer === "closed" ? <FullTrades rows={trades} /> : null}
+          {props.drawer === "open" || props.drawer === "closed" ? (
+            <FullTrades
+              rows={trades}
+              empty={props.drawer === "open" ? (props.open.length ? "Nothing matches." : "No open positions yet") : props.closed.length ? "Nothing matches." : "No trades yet"}
+            />
+          ) : null}
         </div>
       </div>
     </div>
   );
 }
 
-function FullTrades({ rows }: { rows: Array<OpenPosition | ClosedTrade> }) {
+function FullTrades({ rows, empty }: { rows: Array<OpenPosition | ClosedTrade>; empty: string }) {
   const [id, setId] = useState<string | null>(null);
-  if (!rows.length) return <p className="op-empty">Nothing matches.</p>;
+  if (!rows.length) return <p className="op-empty">{empty}</p>;
   return (
     <div className="op-lines op-lines-full">
       {rows.map((row) => {
         const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
         const time = "closedAt" in row ? row.closedAt : row.openedAt;
-        const open = id === row.id;
-        return (
-          <button key={row.id} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.id)}>
+        const reasoning = row.reasoning.trim();
+        const open = reasoning !== "" && id === row.id;
+        const body = (
+          <>
             <span className="op-line-market">{row.market}</span>
             <span className="op-line-side">{row.side}</span>
             <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
-            <span className="op-line-time">{whenShort(time)}</span>
-            {open ? <span className="op-line-note">{row.reasoning}</span> : null}
+            <span className="op-line-time">{time ? whenShort(time) : ""}</span>
+            {open ? <span className="op-line-note">{reasoning}</span> : null}
+          </>
+        );
+        if (!reasoning) return <div key={row.id} className="op-line">{body}</div>;
+        return (
+          <button key={row.id} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.id)}>
+            {body}
           </button>
         );
       })}
