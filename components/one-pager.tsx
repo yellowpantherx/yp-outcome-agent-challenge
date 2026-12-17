@@ -2,20 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AgentRoom } from "@/components/agent-room";
+import { EquityChart } from "@/components/equity-chart";
 import { FeaturedBoard, type FeaturedItem } from "@/components/featured-board";
 import { Sparkline } from "@/components/sparkline";
-import { money, percent, pnlClass, rate, whenShort } from "@/lib/format";
+import { clockMYT, money, percent, pnlClass, rate, whenShort } from "@/lib/format";
 import type { LayoutId } from "@/lib/layout-id";
+import { GOAL_TARGET, goalProgress } from "@/lib/metrics";
 import type {
   AgentStatus,
   ClosedTrade,
+  AudienceEntry,
   EquityPoint,
-  Leader,
   OpenPosition,
   PrizesConfig,
   ScoringConfig,
   SeriesPostScore,
-  Side,
   TradeOutcome,
 } from "@/lib/types";
 import { useLayoutMode } from "./layout-mode";
@@ -29,6 +30,7 @@ type Summary = {
   losses: number;
   decided: number;
   series: EquityPoint[];
+  baseline?: number;
 };
 
 type Drawer = "open" | "closed" | "leaders" | "points" | null;
@@ -39,14 +41,20 @@ export function OnePager(props: {
   summary: Summary;
   open: OpenPosition[];
   closed: ClosedTrade[];
-  leaders: Leader[];
+  leaders: AudienceEntry[];
   posts: SeriesPostScore[];
   status: AgentStatus;
   scoring: ScoringConfig;
   prizes: PrizesConfig;
   author: string;
-  featured: { weekLabel: string; items: FeaturedItem[] };
+  featured: { weekLabel: string; dates?: string; items: FeaturedItem[] };
+  chartStart?: number;
   outcomeRef: string;
+  rulesTitle: string;
+  rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
 }) {
   const { layout } = useLayoutMode();
   const [phone, setPhone] = useState(false);
@@ -66,7 +74,7 @@ export function OnePager(props: {
 
   const latestOpen = useMemo(() => [...props.open].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 3), [props.open]);
   const latestClosed = useMemo(() => [...props.closed].sort((a, b) => b.closedAt.localeCompare(a.closedAt)).slice(0, 3), [props.closed]);
-  const top = props.leaders.slice(0, phone ? 3 : 5);
+  const top = props.leaders.slice(0, 5);
 
   return (
     <div className="op" data-layout-view={layout} data-phone={phone ? "1" : "0"}>
@@ -103,8 +111,8 @@ function Command(props: BoardProps) {
       <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
         <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
       </ListTile>
-      <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-        <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+      <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+        {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>}
       </ListTile>
     </div>
   );
@@ -130,7 +138,7 @@ function Split(props: BoardProps) {
           <div className="op-tile-body">
             {tab === "open" ? <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} /> : null}
             {tab === "closed" ? <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} /> : null}
-            {tab === "leaders" ? <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} /> : null}
+            {tab === "leaders" ? (props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>) : null}
             {tab === "points" ? <HowPoints {...props} /> : null}
           </div>
           {tab === "points" ? null : (
@@ -149,11 +157,7 @@ function Stage(props: BoardProps) {
     <div className="op-e3">
       <section className="op-stage">
         <div className="op-stage-readout">
-          <p className="op-balance-num">{money(props.summary.current)}</p>
-          <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-            {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
-          </p>
-          <Sparkline points={props.summary.series} start={props.summary.start} />
+          <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
         </div>
         <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
       </section>
@@ -164,8 +168,8 @@ function Stage(props: BoardProps) {
         <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
           <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
         </ListTile>
-        <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-          <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+        <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+          {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>}
         </ListTile>
       </div>
     </div>
@@ -182,11 +186,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           <div className="op-stage">
             <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
-              <p className="op-balance-num">{money(props.summary.current)}</p>
-              <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-                {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
-              </p>
-              <Sparkline points={props.summary.series} start={props.summary.start} />
+              <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
             </div>
           </div>
         ) : (
@@ -200,11 +200,11 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           </>
         )}
       </div>
-      <FeaturedBoard weekLabel={props.featured.weekLabel} items={props.featured.items} outcomeRef={props.outcomeRef} variant="strip" />
       <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
       <section className="op-tile op-phone-list">
         <div className="op-tile-body">
-          {rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />}
+          {tab === "leaders" ? <p className="op-tile-note">{LEADER_NOTE}</p> : null}
+          {tab === "leaders" && !props.leaders.length ? <p className="op-empty">Leaderboard updating</p> : rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders.slice(0, 5)} />}
         </div>
         <button className="op-more" type="button" onClick={() => props.onShow(tab === "leaders" ? "leaders" : tab === "closed" ? "closed" : "open")}>
           Show all
@@ -219,20 +219,96 @@ type BoardProps = {
   summary: Summary;
   open: OpenPosition[];
   closed: ClosedTrade[];
-  leaders: Leader[];
+  leaders: AudienceEntry[];
   posts: SeriesPostScore[];
   status: AgentStatus;
   scoring: ScoringConfig;
   prizes: PrizesConfig;
   author: string;
-  featured: { weekLabel: string; items: FeaturedItem[] };
+  featured: { weekLabel: string; dates?: string; items: FeaturedItem[] };
+  chartStart?: number;
   outcomeRef: string;
+  rulesTitle: string;
+  rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
   openRows: OpenPosition[];
   closedRows: ClosedTrade[];
   note: string | null;
   setNote: (value: string | null) => void;
   onShow: (drawer: Drawer) => void;
 };
+
+function FitPanel({
+  summary,
+  chartStart,
+  title,
+  rules,
+  liveUpdatedAt,
+  walletUrl,
+  flowNote,
+}: {
+  summary: Summary;
+  chartStart?: number;
+  title: string;
+  rules: string[];
+  liveUpdatedAt?: number | null;
+  walletUrl?: string;
+  flowNote?: string;
+}) {
+  const goal = goalProgress(summary.current, summary.start, GOAL_TARGET);
+  const pct = goal.ratio * 100;
+  const digits = pct > 0 && pct < 10 ? 1 : 0;
+  const way = `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+  const items = rules.map((rule) => rule.trim()).filter(Boolean).slice(0, 5);
+  const baseline = chartStart ?? summary.series[0]?.equity ?? summary.current;
+  return (
+    <div className="op-fit">
+      <div className="op-fit-bal">
+        <p className="op-fit-now">{money(summary.current)}</p>
+        <p className={`op-fit-pnl ${pnlClass(summary.pnl)}`}>
+          {money(summary.pnl, true)} <span>{percent(summary.pnlPct)}</span>
+        </p>
+      </div>
+      <div className="op-fit-goal">
+        <p className="op-fit-goal-kicker">GOAL</p>
+        <p className="op-fit-goal-h">$1K &gt; $10K</p>
+        <div
+          className="op-fit-track"
+          role="progressbar"
+          aria-valuemin={summary.start}
+          aria-valuemax={GOAL_TARGET}
+          aria-valuenow={Math.round(summary.current * 100) / 100}
+          aria-label="Progress from the starting balance to the goal"
+        >
+          <span style={{ width: `${goal.ratio * 100}%` }} />
+        </div>
+        <p className="op-fit-goal-meta">{goal.reached ? "Reached" : `${way} · ${money(goal.remaining)} to go`}</p>
+      </div>
+      <div className="op-fit-chart">
+        <EquityChart compact points={summary.series} start={baseline} goal={GOAL_TARGET} />
+      </div>
+      <div className="op-fit-rules-block">
+        <h2>{title || "Rules"}</h2>
+        {items.length ? (
+          <ol className="op-fit-rules">
+            {items.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      {walletUrl ? (
+        <p className="op-fit-live">
+          {liveUpdatedAt ? `Live from Hyperliquid, updated ${clockMYT(liveUpdatedAt)}` : "Live from Hyperliquid"}
+          <a href={walletUrl} target="_blank" rel="noopener noreferrer">Wallet</a>
+          {flowNote ? <span>{flowNote}</span> : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function Balance({
   summary,
@@ -263,10 +339,16 @@ function Balance({
   );
 }
 
-function ListTile({ title, count, onShow, children }: { title: string; count: number; onShow: () => void; children: React.ReactNode }) {
+function ListTile({ title, count, note, onShow, children }: { title: string; count: number; note?: string; onShow: () => void; children: React.ReactNode }) {
   return (
     <section className="op-tile">
-      <header className="op-tile-h"><h2>{title}</h2><span>{count}</span></header>
+      <header className="op-tile-h">
+        <div>
+          <h2>{title}</h2>
+          {note ? <p className="op-tile-note">{note}</p> : null}
+        </div>
+        <span>{count}</span>
+      </header>
       <div className="op-tile-body">{children}</div>
       <button className="op-more" type="button" onClick={onShow}>Show all</button>
     </section>
@@ -289,43 +371,41 @@ function TradeLines({
       {rows.map((row) => {
         const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
         const time = "closedAt" in row ? row.closedAt : row.openedAt;
-        const active = note === row.reasoning;
-        return (
-          <button
-            key={row.id}
-            type="button"
-            className={active ? "op-line on" : "op-line"}
-            onClick={() => setNote(active ? null : row.reasoning)}
-          >
+        const reasoning = row.reasoning.trim();
+        const active = reasoning !== "" && note === reasoning;
+        const body = (
+          <>
             <span className="op-line-market">{row.market}</span>
             <span className="op-line-side">{row.side}</span>
             <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
-            <span className="op-line-time">{whenShort(time)}</span>
-            {active ? <span className="op-line-note">{row.reasoning}</span> : null}
+            <span className="op-line-time">{time ? whenShort(time) : ""}</span>
+            {active ? <span className="op-line-note">{reasoning}</span> : null}
+          </>
+        );
+        if (!reasoning) return <div key={row.id} className="op-line">{body}</div>;
+        return (
+          <button key={row.id} type="button" className={active ? "op-line on" : "op-line"} onClick={() => setNote(active ? null : reasoning)}>
+            {body}
           </button>
         );
       })}
-      {rows.length === 0 ? <p className="op-empty">{kind === "open" ? "No open positions." : "No closed trades."}</p> : null}
+      {rows.length === 0 ? <p className="op-empty">{kind === "open" ? "No open positions yet" : "No trades yet"}</p> : null}
     </div>
   );
 }
 
-function LeaderLines({ rows, note, setNote }: { rows: Leader[]; note: string | null; setNote: (value: string | null) => void }) {
+function LeaderLines({ rows }: { rows: AudienceEntry[] }) {
+  if (!rows.length) return <p className="op-empty">Leaderboard updating</p>;
   return (
     <div className="op-lines">
-      {rows.map((row) => {
-        const text = row.bestComment?.text || "No comment";
-        const active = note === `${row.userId}:${text}`;
-        return (
-          <button key={row.userId} type="button" className={active ? "op-line on" : "op-line"} onClick={() => setNote(active ? null : `${row.userId}:${text}`)}>
-            <span className="op-rank">{row.rank}</span>
-            <img src={row.avatarUrl} alt="" width={22} height={22} />
-            <span className="op-line-market">@{row.handle}</span>
-            <span className="op-line-pnl">{row.points}</span>
-            {active ? <span className="op-line-note">{text}</span> : null}
-          </button>
-        );
-      })}
+      {rows.map((row, index) => (
+        <a key={row.handle || index} className="op-line" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
+          <span className="op-rank">{index + 1}</span>
+          {row.avatar ? <img src={row.avatar} alt="" width={22} height={22} /> : null}
+          <span className="op-line-market">@{row.handle}</span>
+          <span className="op-line-pnl">{row.score}</span>
+        </a>
+      ))}
     </div>
   );
 }
@@ -350,6 +430,8 @@ function TabBar<T extends string>({
   );
 }
 
+const LEADER_NOTE = "Most active engagers for the Outcome Agent challenge on YP's X";
+
 const PHONE_TABS: { id: PhoneTab; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "closed", label: "History" },
@@ -364,7 +446,7 @@ const SPLIT_TABS: { id: PhoneTab | "points"; label: string }[] = [
 function HowPoints({ scoring, author, prizes }: { scoring: ScoringConfig; author: string; prizes: PrizesConfig }) {
   return (
     <div className="op-points">
-      <p>Engage on any @{author} post about the Outcome agent</p>
+      <p>Engage on any @{author} post about the agent</p>
       <ul>
         <li><span>Reply</span><b>{scoring.reply}</b></li>
         <li><span>Quote</span><b>{scoring.quote}</b></li>
@@ -378,8 +460,12 @@ function HowPoints({ scoring, author, prizes }: { scoring: ScoringConfig; author
   );
 }
 
+function sideChoices(rows: Array<{ side: string }>): string[] {
+  return [...new Set(rows.map((row) => row.side).filter(Boolean))].sort();
+}
+
 function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "setNote" | "onShow"> & { drawer: Exclude<Drawer, null>; onClose: () => void }) {
-  const [side, setSide] = useState<"all" | Side>("all");
+  const [side, setSide] = useState<string>("all");
   const [outcome, setOutcome] = useState<"all" | TradeOutcome>("all");
   const [sort, setSort] = useState("new");
   const [query, setQuery] = useState("");
@@ -399,10 +485,11 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
     return [];
   }, [props.drawer, props.open, props.closed, side, outcome, sort]);
 
+  const sideOptions = sideChoices(props.drawer === "closed" ? props.closed : props.open);
   const leaders = props.leaders.filter((row) => {
     const needle = query.trim().toLowerCase().replace(/^@/, "");
     if (!needle) return true;
-    return row.handle.includes(needle) || row.name.toLowerCase().includes(needle) || (row.bestComment?.text || "").toLowerCase().includes(needle);
+    return row.handle.toLowerCase().includes(needle) || (row.name || "").toLowerCase().includes(needle);
   });
 
   return (
@@ -416,10 +503,11 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
         {props.drawer === "open" || props.drawer === "closed" ? (
           <div className="op-filters">
             <label>Side
-              <select value={side} onChange={(event) => setSide(event.target.value as "all" | Side)}>
+              <select value={sideOptions.includes(side) ? side : "all"} onChange={(event) => setSide(event.target.value)}>
                 <option value="all">All</option>
-                <option value="YES">YES</option>
-                <option value="NO">NO</option>
+                {sideOptions.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
               </select>
             </label>
             {props.drawer === "closed" ? (
@@ -465,29 +553,41 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
               <HowPoints {...props} />
             </>
           ) : null}
-          {props.drawer === "open" || props.drawer === "closed" ? <FullTrades rows={trades} /> : null}
+          {props.drawer === "open" || props.drawer === "closed" ? (
+            <FullTrades
+              rows={trades}
+              empty={props.drawer === "open" ? (props.open.length ? "Nothing matches." : "No open positions yet") : props.closed.length ? "Nothing matches." : "No trades yet"}
+            />
+          ) : null}
         </div>
       </div>
     </div>
   );
 }
 
-function FullTrades({ rows }: { rows: Array<OpenPosition | ClosedTrade> }) {
+function FullTrades({ rows, empty }: { rows: Array<OpenPosition | ClosedTrade>; empty: string }) {
   const [id, setId] = useState<string | null>(null);
-  if (!rows.length) return <p className="op-empty">Nothing matches.</p>;
+  if (!rows.length) return <p className="op-empty">{empty}</p>;
   return (
     <div className="op-lines op-lines-full">
       {rows.map((row) => {
         const pnl = "unrealizedPnl" in row ? row.unrealizedPnl : row.realizedPnl;
         const time = "closedAt" in row ? row.closedAt : row.openedAt;
-        const open = id === row.id;
-        return (
-          <button key={row.id} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.id)}>
+        const reasoning = row.reasoning.trim();
+        const open = reasoning !== "" && id === row.id;
+        const body = (
+          <>
             <span className="op-line-market">{row.market}</span>
             <span className="op-line-side">{row.side}</span>
             <span className={`op-line-pnl ${pnlClass(pnl)}`}>{money(pnl, true)}</span>
-            <span className="op-line-time">{whenShort(time)}</span>
-            {open ? <span className="op-line-note">{row.reasoning}</span> : null}
+            <span className="op-line-time">{time ? whenShort(time) : ""}</span>
+            {open ? <span className="op-line-note">{reasoning}</span> : null}
+          </>
+        );
+        if (!reasoning) return <div key={row.id} className="op-line">{body}</div>;
+        return (
+          <button key={row.id} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.id)}>
+            {body}
           </button>
         );
       })}
@@ -495,23 +595,18 @@ function FullTrades({ rows }: { rows: Array<OpenPosition | ClosedTrade> }) {
   );
 }
 
-function FullLeaders({ rows }: { rows: Leader[] }) {
-  const [id, setId] = useState<string | null>(null);
-  if (!rows.length) return <p className="op-empty">No accounts match.</p>;
+function FullLeaders({ rows }: { rows: AudienceEntry[] }) {
+  if (!rows.length) return <p className="op-empty">Leaderboard updating</p>;
   return (
     <div className="op-lines op-lines-full">
-      {rows.map((row) => {
-        const open = id === row.userId;
-        return (
-          <button key={row.userId} type="button" className={open ? "op-line on" : "op-line"} onClick={() => setId(open ? null : row.userId)}>
-            <span className="op-rank">{row.rank}</span>
-            <img src={row.avatarUrl} alt="" width={22} height={22} />
-            <span className="op-line-market">@{row.handle}</span>
-            <span className="op-line-pnl">{row.points}</span>
-            {open ? <span className="op-line-note">{row.bestComment?.text || "No comment"}</span> : null}
-          </button>
-        );
-      })}
+      {rows.map((row, index) => (
+        <a key={row.handle || index} className="op-line" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
+          <span className="op-rank">{index + 1}</span>
+          {row.avatar ? <img src={row.avatar} alt="" width={22} height={22} /> : null}
+          <span className="op-line-market">@{row.handle}</span>
+          <span className="op-line-pnl">{row.score}</span>
+        </a>
+      ))}
     </div>
   );
 }

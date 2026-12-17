@@ -1,23 +1,27 @@
 {
-  "demo": true,
+  "demo": false,
+  "walletAddress": "0x601ed0d7c841fda7e9aec9c2b22a7ea089b1db03",
+  "refreshSeconds": 30,
+  "startBalance": 1000,
+  "startTime": 1797500469116,
   "theme": "d",
   "layout": "e3",
   "outcomeRef": "",
   "siteUrl": "",
   "site": {
-    "name": "Outcome x YP",
-    "hero": "$1,000. One AI agent. Every trade in public.",
-    "description": "An AI trading agent trades a real $1,000 on Outcome prediction markets, in public. The book is read only. The audience earns points for supporting the series.",
+    "name": "YP Agent Challenge",
+    "hero": "$1,000 AI agent challenge",
+    "description": "An AI trading agent trades a real $1,000 on prediction markets on Hyperliquid, in public. The book is read only. The audience earns points for supporting the series.",
     "creatorHandle": "yellowpantherx",
     "creatorUrl": "https://x.com/yellowpantherx",
-    "partnerName": "Outcome",
-    "partnerUrl": "https://outcome.xyz",
+    "partnerName": "",
+    "partnerUrl": "",
     "startingBankroll": 1000,
-    "footer": "A yellowpanther challenge in partnership with Outcome."
+    "footer": "A yellowpanther challenge."
   },
   "seriesRule": {
     "author": "yellowpantherx",
-    "allKeywords": ["outcome", "agent"]
+    "allKeywords": ["agent"]
   },
   "scoring": {
     "reply": 3,

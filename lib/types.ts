@@ -1,4 +1,4 @@
-export type Side = "YES" | "NO";
+export type Side = string;
 export type TradeOutcome = "win" | "loss" | "push";
 
 export type OpenPosition = {
@@ -59,6 +59,17 @@ export type BestComment = {
   postId: string;
   type: "reply" | "quote";
   quality: number | null;
+};
+
+export type AudienceEntry = {
+  handle: string;
+  name: string;
+  avatar: string;
+  score: number;
+  likes: number;
+  reposts: number;
+  replies: number;
+  quotes: number;
 };
 
 export type Leader = {

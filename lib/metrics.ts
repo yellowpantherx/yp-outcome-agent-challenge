@@ -13,6 +13,18 @@ export function summarize(points: EquityPoint[], closed: ClosedTrade[], fallback
   return { series, start: fallbackStart, firstEquity: start, current, pnl, pnlPct, wins, losses, pushes, decided };
 }
 
+export const GOAL_TARGET = 10_000;
+
+export function goalProgress(current: number, start: number, target = GOAL_TARGET) {
+  const span = target - start;
+  const ratio = span > 0 ? Math.min(1, Math.max(0, (current - start) / span)) : 0;
+  return {
+    ratio,
+    remaining: Math.max(0, target - current),
+    reached: current >= target,
+  };
+}
+
 export function bookPnl(open: OpenPosition[], closed: ClosedTrade[]) {
   const realized = closed.reduce((sum, trade) => sum + trade.realizedPnl, 0);
   const unrealized = open.reduce((sum, position) => sum + position.unrealizedPnl, 0);

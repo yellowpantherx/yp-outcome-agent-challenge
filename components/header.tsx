@@ -11,7 +11,7 @@ export function Header({ creatorUrl }: { creatorUrl: string }) {
             <img src="/brand/outcome-header-logo.svg" alt="" />
           </a>
           <a className="lockup-words" href={creatorUrl}>
-            x yellowpantherx
+            x YellowPanther
           </a>
         </div>
       </div>

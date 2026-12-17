@@ -1,16 +1,22 @@
+function cents(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function money(value: number, sign = false): string {
-  const body = `$${Math.abs(value).toLocaleString("en-US", {
+  const rounded = cents(value);
+  const body = `$${Math.abs(rounded).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-  if (value < 0) return `-${body}`;
-  if (sign && value > 0) return `+${body}`;
+  if (rounded < 0) return `-${body}`;
+  if (sign && rounded > 0) return `+${body}`;
   return body;
 }
 
 export function pnlClass(value: number): string {
-  if (value > 0) return "up";
-  if (value < 0) return "down";
+  const rounded = cents(value);
+  if (rounded > 0) return "up";
+  if (rounded < 0) return "down";
   return "";
 }
 
@@ -76,4 +82,13 @@ export function whenShort(iso: string): string {
 
 export function dayLabel(iso: string): string {
   return `${dateFmt.format(new Date(iso))} MYT`;
+}
+
+export function clockMYT(ms: number): string {
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+  return `${clock} MYT`;
 }

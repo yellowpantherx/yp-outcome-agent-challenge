@@ -77,12 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header creatorUrl={config.site.creatorUrl} />
           <main className="wrap">{children}</main>
         </LayoutMode>
-        <Footer
-          creatorUrl={config.site.creatorUrl}
-          partnerUrl={config.site.partnerUrl}
-          prizesEnabled={config.prizes.enabled}
-          outcomeRef={config.outcomeRef}
-        />
+        <Footer creatorUrl={config.site.creatorUrl} prizesEnabled={config.prizes.enabled} />
       </body>
     </html>
   );

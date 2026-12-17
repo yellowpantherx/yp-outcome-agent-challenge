@@ -25,22 +25,10 @@ function money(value, sign = false) {
   return body;
 }
 
-function logo(file, x, y, width) {
-  const raw = fs.readFileSync(path.join(root, "public/brand", file), "utf8");
-  const viewBox = /viewBox="([^"]+)"/.exec(raw)?.[1] || "0 0 152 24";
-  const [, , vw, vh] = viewBox.split(/\s+/).map(Number);
-  const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-  const height = (width * vh) / vw;
-  return { markup: `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${viewBox}">${inner}</svg>`, height };
-}
-
 function card({ theme, kind }) {
   const palette = themes[theme].palette;
-  const light = theme === "a";
   const display = theme === "c" ? "Bebas Neue" : "Inter";
-  const logoFile = light ? "outcome-logo-on-light.svg" : "outcome-logo-on-dark.svg";
-  const logoWidth = 230;
-  const mark = logo(logoFile, 72, 58, logoWidth);
+  const mark = { markup: `<text x="72" y="96" fill="${palette.text}" font-family="${display}" font-size="32" font-weight="700">yellowpantherx</text>`, height: 32 };
   const titleLines = kind === "book"
     ? ["$1,000. One AI agent.", "Every trade in public."]
     : ["Leaderboard"];
@@ -68,7 +56,6 @@ function card({ theme, kind }) {
   <rect width="1200" height="630" fill="${palette.bg}"/>
   ${wash}
   ${mark.markup}
-  <text x="${72 + logoWidth + 18}" y="${58 + mark.height * 0.72}" fill="${palette.text}" font-family="${display}" font-size="${theme === "c" ? 42 : 32}" font-weight="600">x YP</text>
   <text x="72" y="168" fill="${palette.cyan}" font-family="Inter" font-size="18" font-weight="700" letter-spacing="3">${kicker}</text>
   ${titleMarkup}
   <text x="72" y="${figureY}" fill="${kind === "book" ? palette.text : palette.mint}" font-family="${display}" font-size="${theme === "c" ? 92 : 72}" font-weight="${theme === "c" ? 400 : 600}">${escapeXml(figure)}</text>

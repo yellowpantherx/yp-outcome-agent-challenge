@@ -1,44 +1,60 @@
+import { LiveBook } from "@/components/live-book";
 import { OnePager } from "@/components/one-pager";
 import agentStatus from "@/data/agent_status.json";
 import config from "@/data/config.json";
 import featured from "@/data/featured.json";
 import equity from "@/data/equity.json";
 import leaderboard from "@/data/leaderboard.json";
+import rulesFile from "@/data/rules.json";
+import seriesPosts from "@/data/series_posts.json";
 import trades from "@/data/trades.json";
 import { pageMeta } from "@/lib/meta";
 import { summarize } from "@/lib/metrics";
 import type { FeaturedItem } from "@/components/featured-board";
-import type { AgentStatus, ClosedTrade, Leader, OpenPosition, SeriesPostScore } from "@/lib/types";
+import type { AgentStatus, AudienceEntry, ClosedTrade, OpenPosition, SeriesPostScore } from "@/lib/types";
 import { activeTheme } from "@/lib/theme";
 
-const description = "The public book for a $1,000 AI agent on Outcome. Balance, positions, and the audience board on one page.";
+const description = config.site.description;
 
 export const metadata = pageMeta({
   title: config.site.hero,
   description,
   path: "/",
   image: `/og/${activeTheme()}-book.png`,
-  alt: "Outcome x YP public trading book",
+  alt: "Public book for a $1,000 AI agent challenge",
 });
 
+const shared = {
+  sentence: config.site.hero,
+  leaders: [...(leaderboard.entries as AudienceEntry[])].sort((a, b) => b.score - a.score),
+  posts: seriesPosts.posts.map((post) => ({
+    ...post,
+    counts: { reply: 0, quote: 0, repost: 0, like: 0, engagedUsers: 0 },
+  })) as SeriesPostScore[],
+  status: agentStatus as AgentStatus,
+  scoring: config.scoring,
+  prizes: config.prizes,
+  author: config.seriesRule.author,
+  featured: { weekLabel: featured.weekLabel, items: featured.items as FeaturedItem[] },
+  outcomeRef: config.outcomeRef,
+  rulesTitle: rulesFile.title,
+  rules: rulesFile.rules,
+};
+
 export default function Page() {
+  if (!config.demo) {
+    return (
+      <LiveBook
+        {...shared}
+        walletAddress={config.walletAddress}
+        refreshSeconds={config.refreshSeconds}
+        startBalance={config.startBalance}
+        startTime={config.startTime}
+      />
+    );
+  }
   const open = trades.open as OpenPosition[];
   const closed = trades.closed as ClosedTrade[];
   const summary = summarize(equity.points, closed, equity.startingBalance || config.site.startingBankroll);
-  return (
-    <OnePager
-      sentence={config.site.hero}
-      summary={summary}
-      open={open}
-      closed={closed}
-      leaders={leaderboard.leaders as Leader[]}
-      posts={leaderboard.posts as SeriesPostScore[]}
-      status={agentStatus as AgentStatus}
-      scoring={config.scoring}
-      prizes={config.prizes}
-      author={config.seriesRule.author}
-      featured={{ weekLabel: featured.weekLabel, items: featured.items as FeaturedItem[] }}
-      outcomeRef={config.outcomeRef}
-    />
-  );
+  return <OnePager {...shared} summary={summary} open={open} closed={closed} />;
 }

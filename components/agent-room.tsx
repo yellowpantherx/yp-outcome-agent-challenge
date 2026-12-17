@@ -9,7 +9,7 @@ const INK = "#f5f8ff";
 const BLUE = "#c2d6ff";
 const GREEN = "#99ffbc";
 const RED = "#ff3d5e";
-const MARK = "#F5F5F5";
+const MARK = "#ffffff";
 const MARK_TOP =
   "M328.373 0L232.985 181.528H130.652L128.14 186.798L106.792 231.575H0L78.0242 83.4806H88.5718C144.657 83.4806 196.284 51.3822 225.378 0H328.373Z";
 const MARK_BOTTOM =
@@ -46,7 +46,7 @@ export function AgentRoom({
   status: AgentStatus | null;
   positions: OpenPosition[];
   equity: EquityPoint[];
-  featured: { weekLabel: string; items: FeaturedItem[] };
+  featured: { weekLabel: string; dates?: string; items: FeaturedItem[] };
   outcomeRef?: string;
   variant?: RoomVariant;
 }) {
@@ -171,7 +171,7 @@ export function AgentRoom({
       </div>
       <div className="agent-canvas-wrap">
         <canvas ref={canvasRef} width={roomW} height={roomH} className="agent-canvas" aria-hidden="true" />
-        <FeaturedBoard weekLabel={featured.weekLabel} items={featured.items} outcomeRef={outcomeRef} variant="wall" />
+        <FeaturedBoard weekLabel={featured.weekLabel} dates={featured.dates} items={featured.items} outcomeRef={outcomeRef} variant="wall" />
       </div>
     </aside>
   );
@@ -325,8 +325,8 @@ function drawWhiteboard(ctx: CanvasRenderingContext2D, x: number, y: number, bw:
   ctx.strokeRect(x, y, bw, bh);
   ctx.fillStyle = "#3a4d66";
   ctx.font = "10px Inter, sans-serif";
-  const words = trim(message || "Watch the book", 42);
-  wrapText(ctx, words, x + 6, y + 8, bw - 12, 12);
+  const words = trim(message || "", 42);
+  if (words) wrapText(ctx, words, x + 6, y + 8, bw - 12, 12);
 }
 
 function drawShelf(ctx: CanvasRenderingContext2D, x: number, y: number, bw: number, bh: number) {

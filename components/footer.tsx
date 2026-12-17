@@ -1,24 +1,20 @@
-import { outcomeHref } from "@/lib/outcome-link";
-
 export function Footer({
   creatorUrl,
-  partnerUrl,
   prizesEnabled,
-  outcomeRef = "",
 }: {
   creatorUrl: string;
-  partnerUrl: string;
   prizesEnabled: boolean;
-  outcomeRef?: string;
 }) {
   return (
     <footer className="footer">
       <div className="wrap footer-inner">
         <p>
-          A <a href={creatorUrl}>yellowpanther</a> challenge in partnership with{" "}
-          <a href={outcomeHref(partnerUrl, outcomeRef)}>Outcome</a>.
+          A <a href={creatorUrl}>yellowpanther</a> challenge.
         </p>
         {prizesEnabled ? null : <p className="footer-note">Points and shoutouts only.</p>}
+        <p className="footer-disclaimer">
+          This is not financial advice. Please proceed at your own risk. This is for content and education purposes only.
+        </p>
       </div>
     </footer>
   );
