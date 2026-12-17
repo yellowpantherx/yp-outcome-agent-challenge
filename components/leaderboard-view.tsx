@@ -79,7 +79,7 @@ export function LeaderboardView({
       <aside className="lb-side">
         <section className="card rules-card" aria-labelledby="points-title">
           <h2 id="points-title">How points work</h2>
-          <p className="rule-line">Engage on any @{author} post about the Outcome agent</p>
+          <p className="rule-line">Engage on any @{author} post about the agent</p>
           <ul className="rules">
             <li><span>Reply</span><b>{scoring.reply} pts</b></li>
             <li><span>Quote post</span><b>{scoring.quote} pts</b></li>

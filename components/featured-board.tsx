@@ -51,23 +51,35 @@ export function FeaturedBoard({
       <p className="featured-week">{weekLabel}</p>
       <div className="featured-list" key={reduced ? "static" : start}>
         {visible.map((item) => (
-          <a
-            key={item.title}
-            href={outcomeHref(item.url, outcomeRef)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${item.title}. Trade on Outcome.`}
-          >
-            <span className="featured-title">{item.title}</span>
-            <span className="featured-meta">
-              {item.side ? item.side : ""}
-              {typeof item.odds === "number" ? ` ${item.odds.toFixed(2)}` : ""}
-            </span>
-            {item.note ? <span className="featured-note">{item.note}</span> : null}
-            <span className="featured-go">Trade on Outcome →</span>
-          </a>
+          <FeaturedCard key={item.title} item={item} outcomeRef={outcomeRef} />
         ))}
       </div>
     </div>
+  );
+}
+
+function marketHref(url: string, outcomeRef: string) {
+  if (!url || /outcome\.xyz/i.test(url)) return "";
+  return outcomeHref(url, outcomeRef);
+}
+
+function FeaturedCard({ item, outcomeRef }: { item: FeaturedItem; outcomeRef: string }) {
+  const href = marketHref(item.url, outcomeRef);
+  const body = (
+    <>
+      <span className="featured-title">{item.title}</span>
+      <span className="featured-meta">
+        {item.side ? item.side : ""}
+        {typeof item.odds === "number" ? ` ${item.odds.toFixed(2)}` : ""}
+      </span>
+      {item.note ? <span className="featured-note">{item.note}</span> : null}
+      {href ? <span className="featured-go">View market</span> : null}
+    </>
+  );
+  if (!href) return <div className="featured-card">{body}</div>;
+  return (
+    <a className="featured-card" href={href} target="_blank" rel="noopener noreferrer">
+      {body}
+    </a>
   );
 }

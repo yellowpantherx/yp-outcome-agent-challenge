@@ -221,7 +221,7 @@ function Reason({ text }: { text: string }) {
 }
 
 function Market({ market, href }: { market: string; href: string | null }) {
-  if (!href) return <span className="market-name">{market}</span>;
+  if (!href || /outcome\.xyz/i.test(href)) return <span className="market-name">{market}</span>;
   return (
     <a className="market-name" href={href} target="_blank" rel="noreferrer">
       {market}

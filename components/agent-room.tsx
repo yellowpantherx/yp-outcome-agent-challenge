@@ -9,12 +9,6 @@ const INK = "#f5f8ff";
 const BLUE = "#c2d6ff";
 const GREEN = "#99ffbc";
 const RED = "#ff3d5e";
-const MARK = "#F5F5F5";
-const MARK_TOP =
-  "M328.373 0L232.985 181.528H130.652L128.14 186.798L106.792 231.575H0L78.0242 83.4806H88.5718C144.657 83.4806 196.284 51.3822 225.378 0H328.373Z";
-const MARK_BOTTOM =
-  "M351 200.059L273.128 348.609H262.594C206.313 348.609 154.729 380.585 125.575 432.318H22.5811L118.118 250.24H220.414L222.94 245.014L244.663 200.059H351Z";
-
 const LABELS: Record<AgentState, string> = {
   idle: "Idle",
   researching: "Researching",
@@ -290,18 +284,19 @@ function drawWindow(ctx: CanvasRenderingContext2D, box: { x: number; y: number; 
 }
 
 function drawSign(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  const pw = size * (351 / 433);
+  const pw = size * 0.72;
+  const ph = size * 0.42;
   ctx.fillStyle = "#0b0c0f";
-  ctx.fillRect(x - 6, y - 6, pw + 12, size + 12);
+  ctx.fillRect(x, y, pw, ph);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1;
-  ctx.strokeRect(x - 6, y - 6, pw + 12, size + 12);
+  ctx.strokeRect(x, y, pw, ph);
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(pw / 351, size / 433);
-  ctx.fillStyle = MARK;
-  ctx.fill(new Path2D(MARK_TOP));
-  ctx.fill(new Path2D(MARK_BOTTOM));
+  ctx.fillStyle = INK;
+  ctx.font = `${Math.max(11, Math.round(ph * 0.46))}px Inter, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("YP", x + pw / 2, y + ph / 2 + 1);
   ctx.restore();
 }
 

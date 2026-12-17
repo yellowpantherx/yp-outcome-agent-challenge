@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AgentRoom } from "@/components/agent-room";
+import { EquityChart } from "@/components/equity-chart";
 import { FeaturedBoard, type FeaturedItem } from "@/components/featured-board";
 import { Sparkline } from "@/components/sparkline";
 import { money, percent, pnlClass, rate, whenShort } from "@/lib/format";
 import type { LayoutId } from "@/lib/layout-id";
+import { GOAL_TARGET, goalProgress } from "@/lib/metrics";
 import type {
   AgentStatus,
   ClosedTrade,
@@ -47,6 +49,8 @@ export function OnePager(props: {
   author: string;
   featured: { weekLabel: string; items: FeaturedItem[] };
   outcomeRef: string;
+  rulesTitle: string;
+  rules: string[];
 }) {
   const { layout } = useLayoutMode();
   const [phone, setPhone] = useState(false);
@@ -147,27 +151,27 @@ function Split(props: BoardProps) {
 function Stage(props: BoardProps) {
   return (
     <div className="op-e3">
-      <section className="op-stage">
-        <div className="op-stage-readout">
-          <p className="op-balance-num">{money(props.summary.current)}</p>
-          <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-            {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
-          </p>
-          <Sparkline points={props.summary.series} start={props.summary.start} />
+      <div className="op-main">
+        <section className="op-stage">
+          <div className="op-stage-readout">
+            <HeroSummary summary={props.summary} />
+            <EquityChart points={props.summary.series} start={props.summary.start} goal={GOAL_TARGET} />
+          </div>
+          <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
+        </section>
+        <div className="op-cols">
+          <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
+            <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
+          </ListTile>
+          <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
+            <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
+          </ListTile>
+          <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+            <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+          </ListTile>
         </div>
-        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
-      </section>
-      <div className="op-cols">
-        <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
-          <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
-        </ListTile>
-        <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
-          <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
-        </ListTile>
-        <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-          <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
-        </ListTile>
       </div>
+      <SidePanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
     </div>
   );
 }
@@ -182,11 +186,8 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           <div className="op-stage">
             <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
-              <p className="op-balance-num">{money(props.summary.current)}</p>
-              <p className={`op-balance-pnl ${pnlClass(props.summary.pnl)}`}>
-                {money(props.summary.pnl, true)} <span>{percent(props.summary.pnlPct)}</span>
-              </p>
-              <Sparkline points={props.summary.series} start={props.summary.start} />
+              <HeroSummary summary={props.summary} />
+              <EquityChart points={props.summary.series} start={props.summary.start} goal={GOAL_TARGET} />
             </div>
           </div>
         ) : (
@@ -200,6 +201,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           </>
         )}
       </div>
+      <SidePanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
       <FeaturedBoard weekLabel={props.featured.weekLabel} items={props.featured.items} outcomeRef={props.outcomeRef} variant="strip" />
       <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
       <section className="op-tile op-phone-list">
@@ -227,12 +229,93 @@ type BoardProps = {
   author: string;
   featured: { weekLabel: string; items: FeaturedItem[] };
   outcomeRef: string;
+  rulesTitle: string;
+  rules: string[];
   openRows: OpenPosition[];
   closedRows: ClosedTrade[];
   note: string | null;
   setNote: (value: string | null) => void;
   onShow: (drawer: Drawer) => void;
 };
+
+function HeroSummary({ summary }: { summary: Summary }) {
+  return (
+    <div className="op-hero">
+      <p className={`op-hero-pnl ${pnlClass(summary.pnl)}`}>
+        <span className="op-hero-amt">{money(summary.pnl, true)}</span>
+        <span className="op-hero-pct">{percent(summary.pnlPct)}</span>
+      </p>
+      <p className="op-hero-bal">
+        <span className="op-hero-now">{money(summary.current)}</span>
+        <span className="op-hero-vs">vs {money(summary.start)} start</span>
+      </p>
+    </div>
+  );
+}
+
+function SidePanel({ summary, title, rules }: { summary: Summary; title: string; rules: string[] }) {
+  return (
+    <aside className="op-rail">
+      <GoalCard summary={summary} />
+      <RulesCard title={title} rules={rules} />
+    </aside>
+  );
+}
+
+function rangeLabel(start: number, target: number) {
+  const short = (value: number) => (value >= 1000 && value % 1000 === 0 ? `$${Math.round(value / 1000)}K` : money(value));
+  return `${short(start)} to ${short(target)}`;
+}
+
+function GoalCard({ summary }: { summary: Summary }) {
+  const goal = goalProgress(summary.current, summary.start, GOAL_TARGET);
+  const pct = goal.ratio * 100;
+  const digits = pct > 0 && pct < 10 ? 1 : 0;
+  const way = `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}% of the way`;
+  return (
+    <section className="op-tile op-goal">
+      <header className="op-tile-h">
+        <h2>Goal</h2>
+      </header>
+      <p className="op-goal-title">{rangeLabel(summary.start, GOAL_TARGET)}</p>
+      <div
+        className="op-goal-track"
+        role="progressbar"
+        aria-valuemin={summary.start}
+        aria-valuemax={GOAL_TARGET}
+        aria-valuenow={Math.round(summary.current * 100) / 100}
+        aria-valuetext={`${way}, ${goal.reached ? "goal reached" : `${money(goal.remaining)} to go`}`}
+        aria-label="Progress from the starting balance to the goal"
+      >
+        <span className="op-goal-fill" style={{ width: `${goal.ratio * 100}%` }} />
+      </div>
+      <p className="op-goal-meta">
+        <span>{way}</span>
+        <span>{goal.reached ? "Goal reached" : `${money(goal.remaining)} to go`}</span>
+      </p>
+    </section>
+  );
+}
+
+function RulesCard({ title, rules }: { title: string; rules: string[] }) {
+  const items = rules.map((rule) => rule.trim()).filter(Boolean).slice(0, 5);
+  return (
+    <section className="op-tile op-rules">
+      <header className="op-tile-h">
+        <h2>{title || "Rules"}</h2>
+      </header>
+      {items.length ? (
+        <ol className="op-rule-list">
+          {items.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="op-empty">No rules yet.</p>
+      )}
+    </section>
+  );
+}
 
 function Balance({
   summary,
@@ -364,7 +447,7 @@ const SPLIT_TABS: { id: PhoneTab | "points"; label: string }[] = [
 function HowPoints({ scoring, author, prizes }: { scoring: ScoringConfig; author: string; prizes: PrizesConfig }) {
   return (
     <div className="op-points">
-      <p>Engage on any @{author} post about the Outcome agent</p>
+      <p>Engage on any @{author} post about the agent</p>
       <ul>
         <li><span>Reply</span><b>{scoring.reply}</b></li>
         <li><span>Quote</span><b>{scoring.quote}</b></li>

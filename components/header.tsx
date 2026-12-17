@@ -1,19 +1,18 @@
-export function Header({ creatorUrl }: { creatorUrl: string }) {
+export function Header({ creatorUrl, title }: { creatorUrl: string; title: string }) {
   return (
-    <header className="header">
-      <div className="wrap header-inner">
-        <div className="lockup">
-          <a className="logo-depth" href="/" aria-label="Outcome">
-            <i className="s-hi" />
-            <i className="s1" />
-            <i className="s2" />
-            <i className="s3" />
-            <img src="/brand/outcome-header-logo.svg" alt="" />
+    <header className="hero-banner">
+      <div className="wrap hero-banner-inner">
+        <div className="hero-copy">
+          <a className="hero-brand" href={creatorUrl}>
+            yellowpantherx
           </a>
-          <a className="lockup-words" href={creatorUrl}>
-            x yellowpantherx
-          </a>
+          <h1>{title}</h1>
+          <p>Prediction markets on Hyperliquid.</p>
         </div>
+        <p className="hero-goal">
+          <span>Goal</span>
+          <strong>$1K to $10K</strong>
+        </p>
       </div>
     </header>
   );

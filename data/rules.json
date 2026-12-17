@@ -1,0 +1,10 @@
+{
+  "title": "Rules",
+  "rules": [
+    "Fully traded by an AI agent. No manual trades.",
+    "Trade size: min $2, max $50 per trade.",
+    "Max $150 in open positions at once.",
+    "Daily stop: agent stops trading for the day after a $30 loss.",
+    "Every trade is public. No extra deposits or withdrawals."
+  ]
+}
