@@ -294,17 +294,18 @@ export function accountEquity(balances: BalanceRow[], accountValue: number, mids
 export function equitySeries(
   history: [number, string][],
   startTime: number,
-  startBalance: number,
+  _startBalance: number,
   liveEquity: number,
   now: number,
 ): EquityPoint[] {
-  const points: EquityPoint[] = [{ t: iso(startTime), equity: startBalance }];
+  const points: EquityPoint[] = [];
   for (const [time, value] of history) {
     if (time < startTime) continue;
     const equity = num(value);
-    if (equity === 0 && points.length === 1) continue;
+    if (equity <= 0 && points.length === 0) continue;
     points.push({ t: iso(time), equity });
   }
+  if (!points.length) points.push({ t: iso(startTime), equity: liveEquity });
   const last = points[points.length - 1];
   if (!last || last.t !== iso(now)) points.push({ t: iso(now), equity: liveEquity });
   else last.equity = liveEquity;
@@ -409,7 +410,7 @@ export function topMarketsByVolume(
 
 export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promise<LiveSnapshot> {
   const user = config.walletAddress;
-  const [spot, perps, mids, fills, portfolio, ledger, meta, spotCtx] = await Promise.all([
+  const [spot, perps, mids, fills, portfolio, ledger, meta] = await Promise.all([
     info<{ balances?: BalanceRow[] }>({ type: "spotClearinghouseState", user }),
     info<{ marginSummary?: { accountValue?: string } }>({ type: "clearinghouseState", user }),
     info<Record<string, string>>({ type: "allMids" }),
@@ -417,7 +418,6 @@ export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promis
     info<PortfolioRow[]>({ type: "portfolio", user }),
     info<LedgerRow[]>({ type: "userNonFundingLedgerUpdates", user }),
     loadMeta(now),
-    info<[unknown, SpotCtx[]]>({ type: "spotMetaAndAssetCtxs" }),
   ]);
   const balances = spot.balances || [];
   const accountValue = num(perps.marginSummary?.accountValue);
@@ -429,7 +429,101 @@ export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promis
     open: openPositionsFromBalances(balances, mids, fills, meta.outcomes, meta.templates),
     closed: closedTradesFromFills(fills, meta.outcomes, meta.templates),
     flowNote: laterFlowNote(ledger, user, config.startTime),
-    markets: topMarketsByVolume(spotCtx[1] || [], meta.outcomes, meta.templates),
+    markets: [],
     updatedAt: now,
   };
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function completedWeek(now = Date.now()) {
+  const date = new Date(now);
+  const day = date.getUTCDay();
+  const sinceMonday = (day + 6) % 7;
+  let end = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - sinceMonday, 8, 0, 0, 0);
+  if (now < end) end -= WEEK_MS;
+  return { start: end - WEEK_MS, end };
+}
+
+export function weekDateLabel(start: number, end: number) {
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Singapore", month: "short", day: "numeric" });
+  return `${fmt.format(start)} to ${fmt.format(end)}`;
+}
+
+type Candle = { t?: number; T?: number; v?: string; c?: string };
+
+function overlapNotional(candle: Candle, start: number, end: number) {
+  const open = num(candle.t);
+  const close = num(candle.T) || open + 86_400_000 - 1;
+  const lo = Math.max(open, start);
+  const hi = Math.min(close, end);
+  if (hi <= lo || close <= open) return 0;
+  return ((hi - lo) / (close - open)) * num(candle.v) * num(candle.c);
+}
+
+async function mapPool<T>(items: T[], limit: number, task: (item: T) => Promise<void>) {
+  let index = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (index < items.length) {
+      const current = items[index];
+      index += 1;
+      try {
+        await task(current);
+      } catch {
+        /* skip a coin that has no candles */
+      }
+    }
+  });
+  await Promise.all(workers);
+}
+
+export type WeeklyBoard = {
+  weekLabel: string;
+  dates: string;
+  items: { title: string; stat: string; url: string }[];
+};
+
+export async function loadWeeklyMarkets(now = Date.now()): Promise<WeeklyBoard> {
+  const week = completedWeek(now);
+  const key = `yp-week-vol-${week.start}`;
+  const dates = weekDateLabel(week.start, week.end);
+  const empty = { weekLabel: "Top 3 markets this week", dates, items: [] as WeeklyBoard["items"] };
+  if (typeof localStorage !== "undefined") {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as WeeklyBoard;
+        if (parsed?.items) return parsed;
+      } catch {
+        /* refetch */
+      }
+    }
+  }
+  const meta = await loadMeta(now);
+  const spot = await info<[unknown, { coin?: string }[]]>({ type: "spotMetaAndAssetCtxs" });
+  const coins = [...new Set((spot[1] || []).map((row) => row.coin || "").filter((coin) => coin.startsWith("#")))];
+  const totals = new Map<number, number>();
+  await mapPool(coins, 8, async (coin) => {
+    const candles = await info<Candle[]>({
+      type: "candleSnapshot",
+      req: { coin, interval: "1d", startTime: week.start - 86_400_000, endTime: week.end },
+    });
+    const parsed = parseOutcomeCoin(coin);
+    if (!parsed || !Array.isArray(candles)) return;
+    let notional = 0;
+    for (const candle of candles) notional += overlapNotional(candle, week.start, week.end);
+    if (notional <= 0) return;
+    totals.set(parsed.outcomeId, (totals.get(parsed.outcomeId) || 0) + notional);
+  });
+  const items = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([outcomeId, volume]) => ({
+      title: shortMarketName(meta.outcomes.get(outcomeId), meta.templates, outcomeId),
+      stat: compactUsd(volume),
+      url: "",
+    }));
+  const board = { ...empty, items };
+  if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(board));
+  return board;
 }

@@ -16,11 +16,13 @@ const PAGE = 2;
 
 export function FeaturedBoard({
   weekLabel,
+  dates = "",
   items,
   outcomeRef,
   variant,
 }: {
   weekLabel: string;
+  dates?: string;
   items: FeaturedItem[];
   outcomeRef: string;
   variant: "wall" | "strip";
@@ -48,6 +50,7 @@ export function FeaturedBoard({
   return (
     <div className={variant === "wall" ? "featured-board" : "featured-strip"} aria-label="Featured markets this week">
       <p className="featured-week">{weekLabel}</p>
+      {dates ? <p className="featured-dates">{dates}</p> : null}
       <div className="featured-list" key={reduced ? "static" : start}>
         {visible.map((item) => (
           <FeaturedCard key={item.title} item={item} outcomeRef={outcomeRef} />

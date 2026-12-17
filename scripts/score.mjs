@@ -271,10 +271,10 @@ export function readData(dir) {
   };
 }
 
-export function scoreDirectory(dir) {
+export function scoreDirectory(dir, fileName = "leaderboard.json") {
   const data = readData(dir);
   const leaderboard = buildLeaderboard(data);
-  const out = path.join(dir, "leaderboard.json");
+  const out = path.join(dir, fileName);
   fs.writeFileSync(out, `${JSON.stringify(leaderboard, null, 2)}\n`);
   return { leaderboard, out };
 }
@@ -361,7 +361,7 @@ function readJson(file) {
 
 function main() {
   const dir = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data");
-  const { out, leaderboard } = scoreDirectory(dir);
+  const { out, leaderboard } = scoreDirectory(dir, "scored_leaderboard.json");
   console.log(`Wrote ${out} (${leaderboard.leaders.length} accounts, ${leaderboard.posts.length} posts)`);
 }
 

@@ -257,39 +257,45 @@ html:has(.op) .footer-disclaimer {
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 8px;
   overflow: hidden;
+  align-items: stretch;
 }
-.op-fit-left, .op-fit-right {
+.op-fit-bal { grid-column: 1; grid-row: 1; align-self: end; min-width: 0; }
+.op-fit-goal {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.op-fit-chart {
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
   min-height: 0;
-}
-.op-fit-left {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
 }
-.op-fit-right {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.op-fit-left .eq-chart {
-  flex: none;
-  width: 100%;
+.op-fit-chart .eq-chart {
+  width: min(100%, 190px);
   height: auto;
-  aspect-ratio: 1.12 / 1;
-  min-height: 0;
-  max-height: none;
+  aspect-ratio: 1.05 / 1;
+  max-height: 100%;
+  margin: 0;
 }
-.op-fit-goal {
-  width: 100%;
-  margin-top: auto;
-  margin-bottom: 16px;
-  text-align: center;
+.op-fit-rules-block {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
 }
 .op-fit-rules-block { margin-top: 0; }
 .op-fit-goal-kicker {
@@ -372,8 +378,8 @@ html:has(.op) .footer-disclaimer {
   overflow: hidden;
 }
 .op-fit-rules li {
-  font-size: 10px;
-  line-height: 1.15;
+  font-size: 11px;
+  line-height: 1.3;
   color: #f5f8ff;
 }
 .op-fit-live {
@@ -591,8 +597,16 @@ html:has(.op) .footer-disclaimer {
   margin: 0;
   color: #c2d6ff;
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+.featured-dates {
+  margin: 0;
+  color: #9aa3b2;
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.2;
 }
 .featured-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; animation: feat-in 400ms ease; }
 .featured-card {
@@ -628,6 +642,7 @@ a.featured-card:focus-visible {
 }
 
 .op-lines { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; height: 100%; }
+a.op-line { text-decoration: none; }
 .op-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
@@ -747,13 +762,15 @@ a.featured-card:focus-visible {
 .op-phone-e2 .op-phone-top { grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); }
 .op-phone-e3 .op-phone-top { grid-template-columns: 1fr; }
 .op-phone-list { min-height: 0; }
-.op-phone .featured-strip {
+.op-phone .featured-strip { display: none; }
+.op-phone .featured-board {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 0;
+  top: 22%;
+  height: 52%;
 }
-.op-phone .featured-board { display: none; }
+.op-phone .agent-room { overflow: visible; }
+.op-phone .agent-canvas-wrap { min-height: 210px; overflow: visible; }
+.op-phone .op-stage { overflow: visible; }
 .op-phone .featured-list { flex-direction: row; }
 .op-phone .featured-card { flex: 1; min-width: 0; }
 .op-phone .featured-note { display: none; }
@@ -771,7 +788,7 @@ a.featured-card:focus-visible {
 .op-phone .op-balance-tile { overflow: hidden; }
 .op-phone { height: auto; display: flex; flex-direction: column; }
 .op-phone .op-stage { height: auto; display: flex; flex-direction: column; align-items: stretch; }
-.op-phone .op-stage .agent-room { flex: none; height: 232px; }
+.op-phone .op-stage .agent-room { flex: none; height: 280px; }
 .op-phone .op-stage-readout {
   position: static;
   order: 2;
@@ -793,9 +810,13 @@ a.featured-card:focus-visible {
 .op-phone .op-fit-rules { overflow: visible; }
 .op-phone .op-fit-now { font-size: 1.15rem; }
 .op-phone .op-fit-pnl { font-size: 0.95rem; }
-.op-phone .op-fit-left { align-items: center; }
-.op-phone .op-fit-bal { align-self: stretch; width: 100%; }
-.op-phone .op-fit-left .eq-chart {
+.op-phone .op-fit { display: flex; flex-direction: column; height: auto; overflow: visible; }
+.op-phone .op-fit-bal, .op-phone .op-fit-goal, .op-phone .op-fit-chart, .op-phone .op-fit-rules-block, .op-phone .op-fit-live {
+  grid-column: auto;
+  grid-row: auto;
+}
+.op-phone .op-fit-chart { display: flex; justify-content: center; }
+.op-phone .op-fit-chart .eq-chart {
   width: min(72%, 200px);
   margin-inline: auto;
   aspect-ratio: 1.12 / 1;

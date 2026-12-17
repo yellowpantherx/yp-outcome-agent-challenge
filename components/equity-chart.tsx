@@ -64,8 +64,8 @@ export function EquityChart({
     return { coords, line, area, startY, first, last, goalY: goalInside ? yFor(goal) : null };
   }, [points, start, goal, width, height, pad]);
 
-  const up = (model.last?.point.equity ?? start) - start;
-  const stroke = up > 0 ? "#99ffbc" : up < 0 ? "#ff3d5e" : "#f5f8ff";
+  const delta = (model.last?.point.equity ?? start) - start;
+  const stroke = delta < -0.005 ? "#ff3d5e" : delta > 0.005 ? "#99ffbc" : "#c2d6ff";
   const active = hover === null ? null : model.coords[hover];
   const tipBelow = active ? active.y < pad.t + 56 : false;
   const tipShift = !active ? "" : active.x < width * 0.22 ? " start" : active.x > width * 0.78 ? " end" : "";

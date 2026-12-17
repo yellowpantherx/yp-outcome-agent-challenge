@@ -6,11 +6,12 @@ import featured from "@/data/featured.json";
 import equity from "@/data/equity.json";
 import leaderboard from "@/data/leaderboard.json";
 import rulesFile from "@/data/rules.json";
+import seriesPosts from "@/data/series_posts.json";
 import trades from "@/data/trades.json";
 import { pageMeta } from "@/lib/meta";
 import { summarize } from "@/lib/metrics";
 import type { FeaturedItem } from "@/components/featured-board";
-import type { AgentStatus, ClosedTrade, Leader, OpenPosition, SeriesPostScore } from "@/lib/types";
+import type { AgentStatus, AudienceEntry, ClosedTrade, OpenPosition, SeriesPostScore } from "@/lib/types";
 import { activeTheme } from "@/lib/theme";
 
 const description = config.site.description;
@@ -25,8 +26,11 @@ export const metadata = pageMeta({
 
 const shared = {
   sentence: config.site.hero,
-  leaders: leaderboard.leaders as Leader[],
-  posts: leaderboard.posts as SeriesPostScore[],
+  leaders: [...(leaderboard.entries as AudienceEntry[])].sort((a, b) => b.score - a.score),
+  posts: seriesPosts.posts.map((post) => ({
+    ...post,
+    counts: { reply: 0, quote: 0, repost: 0, like: 0, engagedUsers: 0 },
+  })) as SeriesPostScore[],
   status: agentStatus as AgentStatus,
   scoring: config.scoring,
   prizes: config.prizes,

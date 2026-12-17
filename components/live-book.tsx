@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { OnePager } from "@/components/one-pager";
 import type { FeaturedItem } from "@/components/featured-board";
 import { summarize } from "@/lib/metrics";
-import { explorerUrl, loadLiveBook, type LiveSnapshot } from "@/lib/outcome-live";
-import type { AgentStatus, ClosedTrade, EquityPoint, Leader, OpenPosition, PrizesConfig, ScoringConfig, SeriesPostScore } from "@/lib/types";
+import { explorerUrl, loadLiveBook, loadWeeklyMarkets, type LiveSnapshot, type WeeklyBoard } from "@/lib/outcome-live";
+import type { AgentStatus, AudienceEntry, ClosedTrade, EquityPoint, OpenPosition, PrizesConfig, ScoringConfig, SeriesPostScore } from "@/lib/types";
 
 type Props = {
   walletAddress: string;
@@ -13,7 +13,7 @@ type Props = {
   startBalance: number;
   startTime: number;
   sentence: string;
-  leaders: Leader[];
+  leaders: AudienceEntry[];
   posts: SeriesPostScore[];
   status: AgentStatus;
   scoring: ScoringConfig;
@@ -33,6 +33,7 @@ function placeholder(startBalance: number, startTime: number): LiveSnapshot {
 export function LiveBook(props: Props) {
   const [book, setBook] = useState<LiveSnapshot>(() => placeholder(props.startBalance, props.startTime));
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [weekly, setWeekly] = useState<WeeklyBoard>({ weekLabel: "Top 3 markets this week", dates: "", items: [] });
 
   useEffect(() => {
     let stop = false;
@@ -57,6 +58,16 @@ export function LiveBook(props: Props) {
       if (!document.hidden) pull();
     };
     document.addEventListener("visibilitychange", onVisible);
+    const loadWeek = () => {
+      loadWeeklyMarkets()
+        .then((next) => {
+          if (!stop) setWeekly(next);
+        })
+        .catch(() => {
+          /* keep the cached week */
+        });
+    };
+    loadWeek();
     return () => {
       stop = true;
       window.clearInterval(timer);
@@ -68,6 +79,7 @@ export function LiveBook(props: Props) {
   summary.current = book.equity;
   summary.pnl = book.equity - props.startBalance;
   summary.pnlPct = props.startBalance ? summary.pnl / props.startBalance : 0;
+  const baseline = book.series[0]?.equity && book.updatedAt ? book.series[0].equity : book.equity;
 
   return (
     <OnePager
@@ -77,14 +89,12 @@ export function LiveBook(props: Props) {
       closed={book.closed}
       leaders={props.leaders}
       posts={props.posts}
-      status={{ ...props.status, message: book.markets.length ? "Top 3 by volume" : "" }}
+      status={{ ...props.status, message: "" }}
       scoring={props.scoring}
       prizes={props.prizes}
       author={props.author}
-      featured={{
-        weekLabel: "Top 3 markets by volume",
-        items: book.markets.map((market) => ({ title: market.title, stat: market.stat, url: "" })),
-      }}
+      featured={weekly}
+      chartStart={baseline}
       outcomeRef={props.outcomeRef}
       rulesTitle={props.rulesTitle}
       rules={props.rules}
