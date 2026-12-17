@@ -284,19 +284,18 @@ function drawWindow(ctx: CanvasRenderingContext2D, box: { x: number; y: number; 
 }
 
 function drawSign(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  const pw = size * 0.72;
-  const ph = size * 0.42;
+  const pw = size * (351 / 433);
   ctx.fillStyle = "#0b0c0f";
-  ctx.fillRect(x, y, pw, ph);
+  ctx.fillRect(x - 6, y - 6, pw + 12, size + 12);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, pw, ph);
+  ctx.strokeRect(x - 6, y - 6, pw + 12, size + 12);
   ctx.save();
   ctx.fillStyle = INK;
-  ctx.font = `${Math.max(11, Math.round(ph * 0.46))}px Inter, sans-serif`;
+  ctx.font = `${Math.max(12, Math.round(size * 0.22))}px Inter, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("YP", x + pw / 2, y + ph / 2 + 1);
+  ctx.fillText("YP", x + pw / 2, y + size / 2);
   ctx.restore();
 }
 

@@ -5,9 +5,8 @@ import { dayLabel, money, pnlClass } from "@/lib/format";
 import { GOAL_TARGET } from "@/lib/metrics";
 import type { EquityPoint } from "@/lib/types";
 
-const width = 640;
-const height = 260;
-const pad = { l: 10, r: 10, t: 28, b: 26 };
+const fullBox = { width: 640, height: 260, pad: { l: 10, r: 10, t: 28, b: 26 } };
+const compactBox = { width: 320, height: 96, pad: { l: 2, r: 2, t: 8, b: 12 } };
 
 function axisDay(iso: string) {
   return new Intl.DateTimeFormat("en-US", {
@@ -26,14 +25,17 @@ export function EquityChart({
   points,
   start,
   goal = GOAL_TARGET,
+  compact = false,
 }: {
   points: EquityPoint[];
   start: number;
   goal?: number;
+  compact?: boolean;
 }) {
   const gradRaw = useId();
   const gradId = `eqg${gradRaw.replace(/:/g, "")}`;
   const [hover, setHover] = useState<number | null>(null);
+  const { width, height, pad } = compact ? compactBox : fullBox;
 
   const model = useMemo(() => {
     const series = points.length ? points : [{ t: new Date(0).toISOString(), equity: start }];
@@ -60,7 +62,7 @@ export function EquityChart({
     const area = `${line} L${last.x.toFixed(1)},${startY.toFixed(1)} L${first.x.toFixed(1)},${startY.toFixed(1)} Z`;
     const goalInside = goal >= yMin && goal <= yMax;
     return { coords, line, area, startY, first, last, goalY: goalInside ? yFor(goal) : null };
-  }, [points, start, goal]);
+  }, [points, start, goal, width, height, pad]);
 
   const up = (model.last?.point.equity ?? start) - start;
   const stroke = up > 0 ? "#99ffbc" : up < 0 ? "#ff3d5e" : "#f5f8ff";
@@ -87,9 +89,10 @@ export function EquityChart({
   const lastEquity = model.last?.point.equity ?? start;
 
   return (
-    <div className="eq-chart">
+    <div className={compact ? "eq-chart compact" : "eq-chart"}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio={compact ? "none" : undefined}
         role="img"
         aria-label={`Equity from ${roundMoney(start)} to ${money(lastEquity)}. Goal ${roundMoney(goal)}.`}
         onPointerMove={pick}
@@ -103,9 +106,11 @@ export function EquityChart({
           </linearGradient>
         </defs>
         <rect className="eq-hit" x="0" y="0" width={width} height={height} />
-        <text className="eq-goal" x={width - pad.r} y="16" textAnchor="end">
-          Goal {roundMoney(goal)}
-        </text>
+        {compact ? null : (
+          <text className="eq-goal" x={width - pad.r} y="16" textAnchor="end">
+            Goal {roundMoney(goal)}
+          </text>
+        )}
         {model.goalY !== null ? (
           <line className="eq-goal-line" x1={pad.l} x2={width - pad.r} y1={model.goalY} y2={model.goalY} />
         ) : null}
@@ -113,10 +118,10 @@ export function EquityChart({
         <text
           className="eq-start-label"
           x={width - pad.r}
-          y={model.startY < pad.t + 36 ? model.startY + 14 : model.startY - 6}
+          y={compact ? Math.max(pad.t + 8, model.startY - 3) : model.startY < pad.t + 36 ? model.startY + 14 : model.startY - 6}
           textAnchor="end"
         >
-          Start {roundMoney(start)}
+          {compact ? roundMoney(start) : `Start ${roundMoney(start)}`}
         </text>
         <path className="eq-area" d={model.area} fill={`url(#${gradId})`} />
         <path className="eq-line" d={model.line} stroke={stroke} />
@@ -127,18 +132,18 @@ export function EquityChart({
             <circle cx={active.x} cy={active.y} r="4.5" fill={stroke} />
           </g>
         ) : null}
-        {model.first ? (
+        {!compact && model.first ? (
           <text className="eq-axis" x={pad.l} y={height - 6}>
             {axisDay(model.first.point.t)}
           </text>
         ) : null}
-        {model.last ? (
+        {!compact && model.last ? (
           <text className="eq-axis" x={width - pad.r} y={height - 6} textAnchor="end">
             {axisDay(model.last.point.t)}
           </text>
         ) : null}
       </svg>
-      {active ? (
+      {!compact && active ? (
         <div
           className={`eq-tip${tipBelow ? " below" : ""}${tipShift}`}
           style={{ left: `${(active.x / width) * 100}%`, top: `${(active.y / height) * 100}%` }}

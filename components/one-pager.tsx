@@ -151,27 +151,23 @@ function Split(props: BoardProps) {
 function Stage(props: BoardProps) {
   return (
     <div className="op-e3">
-      <div className="op-main">
-        <section className="op-stage">
-          <div className="op-stage-readout">
-            <HeroSummary summary={props.summary} />
-            <EquityChart points={props.summary.series} start={props.summary.start} goal={GOAL_TARGET} />
-          </div>
-          <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
-        </section>
-        <div className="op-cols">
-          <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
-            <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
-          </ListTile>
-          <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
-            <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
-          </ListTile>
-          <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-            <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
-          </ListTile>
+      <section className="op-stage">
+        <div className="op-stage-readout">
+          <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
         </div>
+        <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
+      </section>
+      <div className="op-cols">
+        <ListTile title="Open" count={props.open.length} onShow={() => props.onShow("open")}>
+          <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} />
+        </ListTile>
+        <ListTile title="History" count={props.closed.length} onShow={() => props.onShow("closed")}>
+          <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
+        </ListTile>
+        <ListTile title="Leaderboard" count={props.leaders.length} onShow={() => props.onShow("leaders")}>
+          <LeaderLines rows={props.leaders} note={props.note} setNote={props.setNote} />
+        </ListTile>
       </div>
-      <SidePanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
     </div>
   );
 }
@@ -186,8 +182,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           <div className="op-stage">
             <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
-              <HeroSummary summary={props.summary} />
-              <EquityChart points={props.summary.series} start={props.summary.start} goal={GOAL_TARGET} />
+              <FitPanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
             </div>
           </div>
         ) : (
@@ -201,7 +196,6 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           </>
         )}
       </div>
-      <SidePanel summary={props.summary} title={props.rulesTitle} rules={props.rules} />
       <FeaturedBoard weekLabel={props.featured.weekLabel} items={props.featured.items} outcomeRef={props.outcomeRef} variant="strip" />
       <TabBar tab={tab} onChange={setTab} items={PHONE_TABS} />
       <section className="op-tile op-phone-list">
@@ -238,82 +232,51 @@ type BoardProps = {
   onShow: (drawer: Drawer) => void;
 };
 
-function HeroSummary({ summary }: { summary: Summary }) {
-  return (
-    <div className="op-hero">
-      <p className={`op-hero-pnl ${pnlClass(summary.pnl)}`}>
-        <span className="op-hero-amt">{money(summary.pnl, true)}</span>
-        <span className="op-hero-pct">{percent(summary.pnlPct)}</span>
-      </p>
-      <p className="op-hero-bal">
-        <span className="op-hero-now">{money(summary.current)}</span>
-        <span className="op-hero-vs">vs {money(summary.start)} start</span>
-      </p>
-    </div>
-  );
-}
-
-function SidePanel({ summary, title, rules }: { summary: Summary; title: string; rules: string[] }) {
-  return (
-    <aside className="op-rail">
-      <GoalCard summary={summary} />
-      <RulesCard title={title} rules={rules} />
-    </aside>
-  );
-}
-
 function rangeLabel(start: number, target: number) {
   const short = (value: number) => (value >= 1000 && value % 1000 === 0 ? `$${Math.round(value / 1000)}K` : money(value));
   return `${short(start)} to ${short(target)}`;
 }
 
-function GoalCard({ summary }: { summary: Summary }) {
+function FitPanel({ summary, title, rules }: { summary: Summary; title: string; rules: string[] }) {
   const goal = goalProgress(summary.current, summary.start, GOAL_TARGET);
   const pct = goal.ratio * 100;
   const digits = pct > 0 && pct < 10 ? 1 : 0;
-  const way = `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}% of the way`;
-  return (
-    <section className="op-tile op-goal">
-      <header className="op-tile-h">
-        <h2>Goal</h2>
-      </header>
-      <p className="op-goal-title">{rangeLabel(summary.start, GOAL_TARGET)}</p>
-      <div
-        className="op-goal-track"
-        role="progressbar"
-        aria-valuemin={summary.start}
-        aria-valuemax={GOAL_TARGET}
-        aria-valuenow={Math.round(summary.current * 100) / 100}
-        aria-valuetext={`${way}, ${goal.reached ? "goal reached" : `${money(goal.remaining)} to go`}`}
-        aria-label="Progress from the starting balance to the goal"
-      >
-        <span className="op-goal-fill" style={{ width: `${goal.ratio * 100}%` }} />
-      </div>
-      <p className="op-goal-meta">
-        <span>{way}</span>
-        <span>{goal.reached ? "Goal reached" : `${money(goal.remaining)} to go`}</span>
-      </p>
-    </section>
-  );
-}
-
-function RulesCard({ title, rules }: { title: string; rules: string[] }) {
+  const way = `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
   const items = rules.map((rule) => rule.trim()).filter(Boolean).slice(0, 5);
   return (
-    <section className="op-tile op-rules">
-      <header className="op-tile-h">
-        <h2>{title || "Rules"}</h2>
-      </header>
+    <div className="op-fit">
+      <div className="op-fit-bal">
+        <p className="op-fit-now">{money(summary.current)}</p>
+        <p className={`op-fit-pnl ${pnlClass(summary.pnl)}`}>
+          {money(summary.pnl, true)} <span>{percent(summary.pnlPct)}</span>
+        </p>
+      </div>
+      <EquityChart compact points={summary.series} start={summary.start} goal={GOAL_TARGET} />
+      <div className="op-fit-goal">
+        <p className="op-fit-goal-h">
+          <span>Goal</span>
+          <strong>{rangeLabel(summary.start, GOAL_TARGET)}</strong>
+          <em>{goal.reached ? "Reached" : `${way} · ${money(goal.remaining)} to go`}</em>
+        </p>
+        <div
+          className="op-fit-track"
+          role="progressbar"
+          aria-valuemin={summary.start}
+          aria-valuemax={GOAL_TARGET}
+          aria-valuenow={Math.round(summary.current * 100) / 100}
+          aria-label="Progress from the starting balance to the goal"
+        >
+          <span style={{ width: `${goal.ratio * 100}%` }} />
+        </div>
+      </div>
       {items.length ? (
-        <ol className="op-rule-list">
+        <ol className="op-fit-rules" aria-label={title || "Rules"}>
           {items.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ol>
-      ) : (
-        <p className="op-empty">No rules yet.</p>
-      )}
-    </section>
+      ) : null}
+    </div>
   );
 }
 
