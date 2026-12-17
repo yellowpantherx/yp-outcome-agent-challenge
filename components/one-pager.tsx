@@ -79,7 +79,7 @@ export function OnePager(props: {
   return (
     <div className="op" data-layout-view={layout} data-phone={phone ? "1" : "0"}>
       {phone ? (
-        <PhoneBoard {...props} layout={layout} openRows={latestOpen} closedRows={latestClosed} leaders={props.leaders.slice(0, 3)} note={note} setNote={setNote} onShow={setDrawer} />
+        <PhoneBoard {...props} layout={layout} openRows={latestOpen} closedRows={latestClosed} leaders={top} note={note} setNote={setNote} onShow={setDrawer} />
       ) : layout === "e1" ? (
         <Command {...props} openRows={latestOpen} closedRows={latestClosed} leaders={top} note={note} setNote={setNote} onShow={setDrawer} />
       ) : layout === "e3" ? (
@@ -399,9 +399,9 @@ function LeaderLines({ rows }: { rows: AudienceEntry[] }) {
   return (
     <div className="op-lines">
       {rows.map((row, index) => (
-        <a key={row.handle || index} className="op-line" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
+        <a key={row.handle || index} className="op-line op-leader" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
           <span className="op-rank">{index + 1}</span>
-          {row.avatar ? <img src={row.avatar} alt="" width={22} height={22} /> : null}
+          {row.avatar ? <img src={row.avatar} alt="" width={28} height={28} /> : <span className="op-avatar" />}
           <span className="op-line-market">@{row.handle}</span>
           <span className="op-line-pnl">{row.score}</span>
         </a>
@@ -532,7 +532,7 @@ function Sheet(props: Omit<BoardProps, "openRows" | "closedRows" | "note" | "set
         {props.drawer === "leaders" ? (
           <div className="op-filters">
             <label>Search
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Handle or comment" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Handle or name" />
             </label>
           </div>
         ) : null}
@@ -600,9 +600,9 @@ function FullLeaders({ rows }: { rows: AudienceEntry[] }) {
   return (
     <div className="op-lines op-lines-full">
       {rows.map((row, index) => (
-        <a key={row.handle || index} className="op-line" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
+        <a key={row.handle || index} className="op-line op-leader" href={`https://x.com/${row.handle}`} target="_blank" rel="noopener noreferrer">
           <span className="op-rank">{index + 1}</span>
-          {row.avatar ? <img src={row.avatar} alt="" width={22} height={22} /> : null}
+          {row.avatar ? <img src={row.avatar} alt="" width={28} height={28} /> : <span className="op-avatar" />}
           <span className="op-line-market">@{row.handle}</span>
           <span className="op-line-pnl">{row.score}</span>
         </a>

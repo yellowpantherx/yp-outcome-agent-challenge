@@ -279,15 +279,19 @@ html:has(.op) .footer-disclaimer {
   min-width: 0;
   min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: stretch;
 }
 .op-fit-chart .eq-chart {
-  width: min(100%, 190px);
+  flex: none;
+  width: 100%;
   height: auto;
-  aspect-ratio: 1.05 / 1;
+  aspect-ratio: 4 / 3;
   max-height: 100%;
   margin: 0;
+  border: 1px solid rgba(194, 214, 255, 0.28);
+  border-radius: 6px;
+  background: rgba(8, 10, 14, 0.55);
 }
 .op-fit-rules-block {
   grid-column: 2;
@@ -412,9 +416,10 @@ html:has(.op) .footer-disclaimer {
   display: block;
   touch-action: pan-y;
 }
-.eq-chart.compact .eq-start-label { font-size: 9px; }
+.eq-chart.compact .eq-start-label { font-size: 14px; font-weight: 650; fill: #e7eefc; }
 .eq-hit { fill: transparent; }
 .eq-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.eq-chart.compact .eq-line { stroke-width: 3.5; }
 .eq-start { stroke: rgba(245, 248, 255, 0.55); stroke-dasharray: 5 4; stroke-width: 1; }
 .eq-goal-line { stroke: rgba(194, 214, 255, 0.7); stroke-dasharray: 2 4; stroke-width: 1; }
 .eq-cross { stroke: rgba(245, 248, 255, 0.28); stroke-width: 1; }
@@ -595,20 +600,22 @@ html:has(.op) .footer-disclaimer {
 .featured-strip { display: none; }
 .featured-week {
   margin: 0;
-  color: #c2d6ff;
+  color: #d7deea;
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .featured-dates {
   margin: 0;
-  color: #9aa3b2;
-  font-size: 9px;
+  color: #c5cedd;
+  font-size: 10px;
+  font-weight: 560;
   letter-spacing: 0;
   text-transform: none;
   line-height: 1.2;
 }
-.featured-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; animation: feat-in 400ms ease; }
+.featured-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; opacity: 1; }
 .featured-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -620,9 +627,11 @@ html:has(.op) .footer-disclaimer {
   text-decoration: none;
   background: rgba(194, 214, 255, 0.04);
 }
-.featured-board .featured-card { min-height: 0; padding: 2px 4px; }
-.featured-board .featured-list { gap: 2px; }
+.featured-board .featured-card { min-height: 0; padding: 2px 4px; background: transparent; opacity: 1; }
+.featured-board .featured-list { gap: 2px; opacity: 1; }
 .featured-board .featured-note { display: none; }
+.featured-board .featured-title { color: #ffffff; font-weight: 700; font-size: 13px; }
+.featured-board .featured-meta { color: #7CFFB2; font-weight: 700; font-size: 13px; }
 .featured-title { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .featured-meta { grid-column: 2; }
 .featured-go { grid-column: 1 / -1; }
@@ -633,13 +642,9 @@ a.featured-card:focus-visible {
   outline: 1px solid #c2d6ff;
   outline-offset: 1px;
 }
-.featured-title { font-size: 12px; font-weight: 600; min-width: 0; }
-.featured-meta, .featured-note, .featured-go { font-size: 11px; color: #c2d6ff; }
-.featured-go { margin-left: auto; letter-spacing: 0.04em; }
-@keyframes feat-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .featured-list { animation: none; }
-}
+.featured-title { font-size: 13px; font-weight: 700; min-width: 0; color: #ffffff; }
+.featured-meta, .featured-note, .featured-go { font-size: 13px; color: #7CFFB2; font-weight: 700; }
+.featured-go { margin-left: auto; letter-spacing: 0.04em; font-weight: 600; color: #c2d6ff; }
 
 .op-lines { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; height: 100%; }
 a.op-line { text-decoration: none; }
@@ -665,7 +670,11 @@ a.op-line { text-decoration: none; }
 .op-line-pnl, .op-rank { font-variant-numeric: tabular-nums; }
 .op-line-pnl { white-space: nowrap; font-size: 13px; }
 .op-line:hover, .op-line:focus-visible { background: rgba(245, 248, 255, 0.04); }
-.op-line img { width: 22px; height: 22px; border-radius: 50%; }
+.op-line img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.op-line.op-leader { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.op-leader .op-line-market { color: #f5f8ff; }
+.op-leader .op-line-pnl { color: #f5f8ff; font-weight: 650; }
+.op-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1c2433; display: block; }
 .op-line.on { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .op-line-note {
   grid-column: 1 / -1;
@@ -765,14 +774,30 @@ a.op-line { text-decoration: none; }
 .op-phone .featured-strip { display: none; }
 .op-phone .featured-board {
   display: flex;
-  top: 22%;
-  height: 52%;
+  top: 16%;
+  left: 58%;
+  width: 40%;
+  height: 66%;
+  padding: 5px;
+  gap: 2px;
+  background: #07090d;
 }
 .op-phone .agent-room { overflow: visible; }
 .op-phone .agent-canvas-wrap { min-height: 210px; overflow: visible; }
 .op-phone .op-stage { overflow: visible; }
-.op-phone .featured-list { flex-direction: row; }
-.op-phone .featured-card { flex: 1; min-width: 0; }
+.op-phone .featured-board .featured-list { flex-direction: column; gap: 3px; opacity: 1; }
+.op-phone .featured-board .featured-card {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  opacity: 1;
+}
+.op-phone .featured-board .featured-week { color: #d7deea; font-size: 8px; font-weight: 700; }
+.op-phone .featured-board .featured-dates { color: #c5cedd; font-size: 8px; }
+.op-phone .featured-board .featured-title { color: #ffffff; font-size: 10px; font-weight: 700; line-height: 1.15; }
+.op-phone .featured-board .featured-meta { grid-column: 1; color: #7CFFB2; font-size: 10px; font-weight: 700; }
 .op-phone .featured-note { display: none; }
 .op-phone .op-balance { justify-content: flex-end; padding-bottom: 2px; overflow: hidden; }
 .op-phone .op-balance-num { font-size: clamp(1.55rem, 7vw, 2.1rem); }
@@ -815,12 +840,16 @@ a.op-line { text-decoration: none; }
   grid-column: auto;
   grid-row: auto;
 }
-.op-phone .op-fit-chart { display: flex; justify-content: center; }
+.op-phone .op-fit-chart { display: flex; justify-content: center; width: 100%; }
 .op-phone .op-fit-chart .eq-chart {
-  width: min(72%, 200px);
-  margin-inline: auto;
-  aspect-ratio: 1.12 / 1;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
   height: auto;
+  aspect-ratio: 4 / 3;
+  min-height: 180px;
+  max-height: 220px;
+  margin-inline: auto;
 }
 .op-phone .op-fit-goal { margin-top: 4px; margin-bottom: 4px; }
 .op-phone .op-fit-goal-h { font-size: 1.65rem; }

@@ -6,7 +6,7 @@ import { GOAL_TARGET } from "@/lib/metrics";
 import type { EquityPoint } from "@/lib/types";
 
 const fullBox = { width: 640, height: 260, pad: { l: 10, r: 10, t: 28, b: 26 } };
-const compactBox = { width: 320, height: 96, pad: { l: 2, r: 2, t: 8, b: 12 } };
+const compactBox = { width: 360, height: 270, pad: { l: 16, r: 16, t: 36, b: 22 } };
 
 function axisDay(iso: string) {
   return new Intl.DateTimeFormat("en-US", {
@@ -92,7 +92,7 @@ export function EquityChart({
     <div className={compact ? "eq-chart compact" : "eq-chart"}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio={compact ? "none" : undefined}
+        preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={`Equity from ${roundMoney(start)} to ${money(lastEquity)}. Goal ${roundMoney(goal)}.`}
         onPointerMove={pick}
@@ -118,13 +118,13 @@ export function EquityChart({
         <text
           className="eq-start-label"
           x={width - pad.r}
-          y={compact ? Math.max(pad.t + 8, model.startY - 3) : model.startY < pad.t + 36 ? model.startY + 14 : model.startY - 6}
+          y={compact ? Math.max(22, model.startY - 18) : model.startY < pad.t + 36 ? model.startY + 14 : model.startY - 6}
           textAnchor="end"
         >
           {compact ? roundMoney(start) : `Start ${roundMoney(start)}`}
         </text>
         <path className="eq-area" d={model.area} fill={`url(#${gradId})`} />
-        <path className="eq-line" d={model.line} stroke={stroke} />
+        <path className="eq-line" d={model.line} stroke={stroke} strokeWidth={compact ? 3.5 : 2.25} />
         {model.last ? <circle className="eq-dot" cx={model.last.x} cy={model.last.y} r="3.5" fill={stroke} /> : null}
         {active ? (
           <g>
