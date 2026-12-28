@@ -34,6 +34,27 @@ type OutcomeRow = {
 
 type TemplateRow = { id?: string; name?: string };
 
+type QuestionRow = {
+  question?: number;
+  name?: string;
+  description?: string;
+  fallbackOutcome?: number;
+  namedOutcomes?: number[];
+  settledNamedOutcomes?: number[];
+};
+
+type SettledOutcome = {
+  spec?: OutcomeRow;
+  question?: { name?: string; description?: string };
+};
+
+type MarketIndex = {
+  outcomes: Map<number, OutcomeRow>;
+  templates: Map<string, string>;
+  questions: Map<number, string>;
+  labels: Map<number, string>;
+};
+
 type BalanceRow = { coin?: string; total?: string; entryNtl?: string };
 
 type FillRow = {
@@ -56,9 +77,11 @@ type MetaCache = {
   at: number;
   outcomes: Map<number, OutcomeRow>;
   templates: Map<string, string>;
+  questions: QuestionRow[];
 };
 
 let metaCache: MetaCache | null = null;
+const settledCache = new Map<number, SettledOutcome | null>();
 
 function num(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value);
@@ -110,7 +133,49 @@ function marketTitle(row: OutcomeRow | undefined, templates: Map<string, string>
       if (title) return title;
     }
   }
-  return fields.participant || `Market ${outcomeId}`;
+  if (fields.participant) return fields.participant;
+  if (fields.class === "priceBinary" && fields.underlying && fields.targetPrice) {
+    const expiry = fields.expiry ? ` by ${fields.expiry}` : "";
+    return `${fields.underlying} above ${fields.targetPrice}${expiry}`;
+  }
+  if (name && !name.startsWith("template:") && name !== "Recurring" && name !== "Recurring Fallback") return name;
+  return `Market ${outcomeId}`;
+}
+
+function questionTitle(question: { name?: string; description?: string } | undefined, templates: Map<string, string>): string {
+  if (!question) return "";
+  const fields = parseFields(question.description || "");
+  const name = question.name || "";
+  if (name.startsWith("template:")) {
+    const template = templates.get(name.slice("template:".length));
+    if (template) {
+      const title = fillTemplate(template, fields);
+      if (title) return title;
+    }
+  }
+  if (fields.participantA && fields.participantB) return `${fields.participantA} v ${fields.participantB}`;
+  if (name && !name.startsWith("template:")) return name;
+  return "";
+}
+
+function outcomeLabel(row: OutcomeRow | undefined, templates: Map<string, string>, outcomeId: number): string {
+  const title = marketTitle(row, templates, outcomeId);
+  return title.startsWith("Market ") ? "" : title;
+}
+
+function resolvedTitle(index: MarketIndex, outcomeId: number): string {
+  const question = index.questions.get(outcomeId);
+  if (question) return question;
+  const title = marketTitle(index.outcomes.get(outcomeId), index.templates, outcomeId);
+  if (title === `Market ${outcomeId}`) console.warn(`Market metadata missing for outcome ${outcomeId}`);
+  return title;
+}
+
+function resolvedSide(index: MarketIndex, outcomeId: number, side: number): string {
+  const yn = sideLabel(index.outcomes.get(outcomeId), side);
+  const label = index.labels.get(outcomeId);
+  if (label && label !== yn) return `${label} ${yn}`;
+  return yn;
 }
 
 function sideLabel(row: OutcomeRow | undefined, side: number): string {
@@ -145,8 +210,7 @@ function isBuy(fill: FillRow): boolean {
 
 export function closedTradesFromFills(
   fills: FillRow[],
-  outcomes: Map<number, OutcomeRow>,
-  templates: Map<string, string>,
+  index: MarketIndex,
 ): ClosedTrade[] {
   const byCoin = new Map<string, FillRow[]>();
   for (const fill of fills) {
@@ -160,9 +224,9 @@ export function closedTradesFromFills(
   for (const [coin, rows] of byCoin) {
     rows.sort((a, b) => num(a.time) - num(b.time));
     const parsed = parseOutcomeCoin(coin);
-    const outcome = parsed ? outcomes.get(parsed.outcomeId) : undefined;
-    const market = marketTitle(outcome, templates, parsed?.outcomeId || 0);
-    const side = sideLabel(outcome, parsed?.side || 0);
+    const outcomeId = parsed?.outcomeId || 0;
+    const market = resolvedTitle(index, outcomeId);
+    const side = resolvedSide(index, outcomeId, parsed?.side || 0);
     let entryNotional = 0;
     let entrySize = 0;
     let exitNotional = 0;
@@ -246,8 +310,7 @@ export function openPositionsFromBalances(
   balances: BalanceRow[],
   mids: Record<string, string>,
   fills: FillRow[],
-  outcomes: Map<number, OutcomeRow>,
-  templates: Map<string, string>,
+  index: MarketIndex,
 ): OpenPosition[] {
   const open: OpenPosition[] = [];
   for (const balance of balances) {
@@ -260,13 +323,12 @@ export function openPositionsFromBalances(
     const midKey = `#${coin.slice(1)}`;
     const entry = total ? num(balance.entryNtl) / total : 0;
     const current = mids[midKey] !== undefined ? num(mids[midKey]) : entry;
-    const outcome = outcomes.get(parsed.outcomeId);
     open.push({
       id: coin,
       marketId: String(parsed.outcomeId),
-      market: marketTitle(outcome, templates, parsed.outcomeId),
+      market: resolvedTitle(index, parsed.outcomeId),
       outcomeUrl: null,
-      side: sideLabel(outcome, parsed.side),
+      side: resolvedSide(index, parsed.outcomeId, parsed.side),
       entryPrice: entry,
       size: total,
       currentPrice: current,
@@ -353,15 +415,98 @@ async function info<T>(body: unknown): Promise<T> {
 async function loadMeta(now: number): Promise<MetaCache> {
   if (metaCache && now - metaCache.at < META_TTL_MS) return metaCache;
   const [meta, templates] = await Promise.all([
-    info<{ outcomes?: OutcomeRow[] }>({ type: "outcomeMeta" }),
+    info<{ outcomes?: OutcomeRow[]; questions?: QuestionRow[] }>({ type: "outcomeMeta" }),
     info<TemplateRow[]>({ type: "outcomeTemplates" }),
   ]);
   const outcomes = new Map<number, OutcomeRow>();
   for (const row of meta.outcomes || []) outcomes.set(row.outcome, row);
   const names = new Map<string, string>();
   for (const row of templates) if (row.id && row.name) names.set(row.id, row.name);
-  metaCache = { at: now, outcomes, templates: names };
+  metaCache = { at: now, outcomes, templates: names, questions: meta.questions || [] };
   return metaCache;
+}
+
+function readSettledCache(outcomeId: number): SettledOutcome | null | undefined {
+  if (settledCache.has(outcomeId)) return settledCache.get(outcomeId);
+  if (typeof localStorage === "undefined") return undefined;
+  const saved = localStorage.getItem(`yp-settled-outcome-${outcomeId}`);
+  if (!saved) return undefined;
+  try {
+    const parsed = JSON.parse(saved) as SettledOutcome;
+    settledCache.set(outcomeId, parsed);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadSettled(outcomeId: number): Promise<SettledOutcome | null> {
+  const cached = readSettledCache(outcomeId);
+  if (cached !== undefined) return cached;
+  try {
+    const settled = await info<SettledOutcome | null>({ type: "settledOutcome", outcome: outcomeId });
+    const value = settled?.spec ? settled : null;
+    settledCache.set(outcomeId, value);
+    if (value && typeof localStorage !== "undefined") {
+      localStorage.setItem(`yp-settled-outcome-${outcomeId}`, JSON.stringify(value));
+    }
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function indexQuestions(index: MarketIndex, questions: QuestionRow[]) {
+  for (const question of questions) {
+    const title = questionTitle(question, index.templates);
+    if (!title) continue;
+    const ids = [...(question.namedOutcomes || []), ...(question.settledNamedOutcomes || [])];
+    if (typeof question.fallbackOutcome === "number") ids.push(question.fallbackOutcome);
+    for (const id of ids) {
+      index.questions.set(id, title);
+      const label = outcomeLabel(index.outcomes.get(id), index.templates, id);
+      if (label) index.labels.set(id, label);
+    }
+  }
+}
+
+async function buildMarketIndex(meta: MetaCache, outcomeIds: number[]): Promise<MarketIndex> {
+  const index: MarketIndex = {
+    outcomes: new Map(meta.outcomes),
+    templates: meta.templates,
+    questions: new Map(),
+    labels: new Map(),
+  };
+  indexQuestions(index, meta.questions);
+  const missing = [...new Set(outcomeIds)].filter((id) => !index.outcomes.has(id));
+  await Promise.all(missing.map(async (id) => {
+    const settled = await loadSettled(id);
+    if (!settled?.spec) {
+      console.warn(`Market metadata missing for outcome ${id}`);
+      return;
+    }
+    index.outcomes.set(id, settled.spec);
+    const title = questionTitle(settled.question, index.templates);
+    if (title) index.questions.set(id, title);
+    const label = outcomeLabel(settled.spec, index.templates, id);
+    if (label && title) index.labels.set(id, label);
+  }));
+  return index;
+}
+
+function outcomeIdsFromBook(fills: FillRow[], balances: BalanceRow[]): number[] {
+  const ids: number[] = [];
+  for (const fill of fills) {
+    const parsed = parseOutcomeCoin(fill.coin || "");
+    if (parsed) ids.push(parsed.outcomeId);
+  }
+  for (const balance of balances) {
+    const coin = balance.coin || "";
+    if (!coin.startsWith("+")) continue;
+    const parsed = parseOutcomeCoin(coin);
+    if (parsed) ids.push(parsed.outcomeId);
+  }
+  return ids;
 }
 
 function shortMarketName(row: OutcomeRow | undefined, templates: Map<string, string>, outcomeId: number): string {
@@ -423,11 +568,12 @@ export async function loadLiveBook(config: LiveConfig, now = Date.now()): Promis
   const accountValue = num(perps.marginSummary?.accountValue);
   const equity = accountEquity(balances, accountValue, mids);
   const history = portfolio.find((row) => row[0] === "allTime")?.[1]?.accountValueHistory || [];
+  const index = await buildMarketIndex(meta, outcomeIdsFromBook(fills, balances));
   return {
     equity,
     series: equitySeries(history, config.startTime, config.startBalance, equity, now),
-    open: openPositionsFromBalances(balances, mids, fills, meta.outcomes, meta.templates),
-    closed: closedTradesFromFills(fills, meta.outcomes, meta.templates),
+    open: openPositionsFromBalances(balances, mids, fills, index),
+    closed: closedTradesFromFills(fills, index),
     flowNote: laterFlowNote(ledger, user, config.startTime),
     markets: [],
     updatedAt: now,
