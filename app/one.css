@@ -891,3 +891,9 @@ a.op-line { text-decoration: none; }
   .op-line { gap: 6px; min-height: 30px; }
   .op-line-time { font-size: 11px; }
 }
+
+/* Phone: drop the row timestamp so shortened trade titles fit on one line. */
+@media (max-width: 480px) {
+  .op-lines .op-line:not(.op-leader) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .op-lines .op-line:not(.op-leader) .op-line-time { display: none; }
+}

@@ -1,4 +1,5 @@
 import type { ClosedTrade, EquityPoint, OpenPosition, TradeOutcome } from "./types";
+import { shortMarketTitle, shortSideLabel } from "./short-title";
 
 const INFO = "https://api.hyperliquid.xyz/info";
 const META_TTL_MS = 5 * 60 * 1000;
@@ -225,8 +226,8 @@ export function closedTradesFromFills(
     rows.sort((a, b) => num(a.time) - num(b.time));
     const parsed = parseOutcomeCoin(coin);
     const outcomeId = parsed?.outcomeId || 0;
-    const market = resolvedTitle(index, outcomeId);
-    const side = resolvedSide(index, outcomeId, parsed?.side || 0);
+    const market = shortMarketTitle(resolvedTitle(index, outcomeId));
+    const side = shortSideLabel(resolvedSide(index, outcomeId, parsed?.side || 0));
     let entryNotional = 0;
     let entrySize = 0;
     let exitNotional = 0;
@@ -326,9 +327,9 @@ export function openPositionsFromBalances(
     open.push({
       id: coin,
       marketId: String(parsed.outcomeId),
-      market: resolvedTitle(index, parsed.outcomeId),
+      market: shortMarketTitle(resolvedTitle(index, parsed.outcomeId)),
       outcomeUrl: null,
-      side: resolvedSide(index, parsed.outcomeId, parsed.side),
+      side: shortSideLabel(resolvedSide(index, parsed.outcomeId, parsed.side)),
       entryPrice: entry,
       size: total,
       currentPrice: current,
