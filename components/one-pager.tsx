@@ -72,9 +72,9 @@ export function OnePager(props: {
     return () => query.removeEventListener("change", apply);
   }, []);
 
-  const latestOpen = useMemo(() => [...props.open].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 3), [props.open]);
-  const latestClosed = useMemo(() => [...props.closed].sort((a, b) => b.closedAt.localeCompare(a.closedAt)).slice(0, 3), [props.closed]);
-  const top = props.leaders.slice(0, 5);
+  const latestOpen = useMemo(() => [...props.open].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 10), [props.open]);
+  const latestClosed = useMemo(() => [...props.closed].sort((a, b) => b.closedAt.localeCompare(a.closedAt)).slice(0, 10), [props.closed]);
+  const top = props.leaders.slice(0, 10);
 
   return (
     <div className="op" data-layout-view={layout} data-phone={phone ? "1" : "0"}>
@@ -112,7 +112,7 @@ function Command(props: BoardProps) {
         <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
       </ListTile>
       <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-        {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>}
+        {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 10)} /> : <p className="op-empty">Leaderboard updating</p>}
       </ListTile>
     </div>
   );
@@ -138,7 +138,7 @@ function Split(props: BoardProps) {
           <div className="op-tile-body">
             {tab === "open" ? <TradeLines rows={props.openRows} kind="open" note={props.note} setNote={props.setNote} /> : null}
             {tab === "closed" ? <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} /> : null}
-            {tab === "leaders" ? (props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>) : null}
+            {tab === "leaders" ? (props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 10)} /> : <p className="op-empty">Leaderboard updating</p>) : null}
             {tab === "points" ? <HowPoints {...props} /> : null}
           </div>
           {tab === "points" ? null : (
@@ -169,7 +169,7 @@ function Stage(props: BoardProps) {
           <TradeLines rows={props.closedRows} kind="closed" note={props.note} setNote={props.setNote} />
         </ListTile>
         <ListTile title="Leaderboard" note={LEADER_NOTE} count={props.leaders.length} onShow={() => props.onShow("leaders")}>
-          {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 5)} /> : <p className="op-empty">Leaderboard updating</p>}
+          {props.leaders.length ? <LeaderLines rows={props.leaders.slice(0, 10)} /> : <p className="op-empty">Leaderboard updating</p>}
         </ListTile>
       </div>
     </div>
@@ -204,7 +204,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
       <section className="op-tile op-phone-list">
         <div className="op-tile-body">
           {tab === "leaders" ? <p className="op-tile-note">{LEADER_NOTE}</p> : null}
-          {tab === "leaders" && !props.leaders.length ? <p className="op-empty">Leaderboard updating</p> : rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders.slice(0, 5)} />}
+          {tab === "leaders" && !props.leaders.length ? <p className="op-empty">Leaderboard updating</p> : rows ? <TradeLines rows={rows} kind={tab === "closed" ? "closed" : "open"} note={props.note} setNote={props.setNote} /> : <LeaderLines rows={props.leaders.slice(0, 10)} />}
         </div>
         <button className="op-more" type="button" onClick={() => props.onShow(tab === "leaders" ? "leaders" : tab === "closed" ? "closed" : "open")}>
           Show all

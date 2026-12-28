@@ -489,7 +489,7 @@ html:has(.op) .footer-disclaimer {
 }
 
 .op-tile-h span { color: #6d7585; font-size: 12px; }
-.op-tile-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.op-tile-body { flex: 1; min-height: 0; position: relative; overflow: auto; }
 
 .op-balance {
   min-height: 0;
@@ -647,6 +647,10 @@ a.featured-card:focus-visible {
 .featured-go { margin-left: auto; letter-spacing: 0.04em; font-weight: 600; color: #c2d6ff; }
 
 .op-lines { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; height: 100%; }
+.op-cols .op-lines { gap: 2px; }
+.op-cols .op-line { min-height: 26px; padding: 1px 0; gap: 6px; }
+.op-cols .op-line img, .op-cols .op-avatar { width: 20px; height: 20px; }
+.op-cols .op-line-market, .op-cols .op-line-pnl { font-size: 12px; }
 a.op-line { text-decoration: none; }
 .op-line {
   display: grid;
