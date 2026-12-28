@@ -12,7 +12,6 @@ import { pageMeta } from "@/lib/meta";
 import { summarize } from "@/lib/metrics";
 import type { FeaturedItem } from "@/components/featured-board";
 import type { AgentStatus, AudienceEntry, ClosedTrade, OpenPosition, SeriesPostScore } from "@/lib/types";
-import { activeTheme } from "@/lib/theme";
 
 const description = config.site.description;
 
@@ -20,8 +19,8 @@ export const metadata = pageMeta({
   title: config.site.hero,
   description,
   path: "/",
-  image: `/og/${activeTheme()}-book.png`,
-  alt: "Public book for a $1,000 AI agent challenge",
+  image: "/og/cover.png",
+  alt: "$1K > $10K Outcome AI Agent Challenge by YP",
 });
 
 const shared = {
