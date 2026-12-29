@@ -1,5 +1,5 @@
 import type { ClosedTrade, EquityPoint, OpenPosition, TradeOutcome } from "./types";
-import { shortMarketTitle, shortSideLabel } from "./short-title";
+import { shortMarketTitle, shortSideLabel, shortTeam } from "./short-title";
 
 const INFO = "https://api.hyperliquid.xyz/info";
 const META_TTL_MS = 5 * 60 * 1000;
@@ -510,9 +510,30 @@ function outcomeIdsFromBook(fills: FillRow[], balances: BalanceRow[]): number[] 
   return ids;
 }
 
-function shortMarketName(row: OutcomeRow | undefined, templates: Map<string, string>, outcomeId: number): string {
+function matchupFor(questions: QuestionRow[] | undefined, outcomeId: number): { a: string; b: string } | null {
+  const question = (questions || []).find((q) => (q.namedOutcomes || []).includes(outcomeId) || q.fallbackOutcome === outcomeId);
+  if (!question) return null;
+  const qf = parseFields(question.description || "");
+  if (!qf.participantA || !qf.participantB) return null;
+  return { a: shortTeam(qf.participantA), b: shortTeam(qf.participantB) };
+}
+
+function shortMarketName(
+  row: OutcomeRow | undefined,
+  templates: Map<string, string>,
+  outcomeId: number,
+  questions?: QuestionRow[],
+): string {
   const fields = parseFields(row?.description || "");
   if (fields.shortNameA && fields.shortNameB) return `${fields.shortNameA} v ${fields.shortNameB}`;
+  const matchup = matchupFor(questions, outcomeId);
+  const name = row?.name || "";
+  if (matchup && /Draw/i.test(name)) return `${matchup.a} v ${matchup.b} draw`;
+  if (matchup && fields.participant) {
+    const team = shortTeam(fields.participant);
+    const opponent = team === matchup.a ? matchup.b : team === matchup.b ? matchup.a : "";
+    if (opponent) return `${team} to beat ${opponent}`;
+  }
   if (fields.participant) return fields.participant;
   if (fields.perp && fields.target) return `${fields.perp} ${fields.target}`;
   const title = marketTitle(row, templates, outcomeId);
@@ -734,7 +755,7 @@ export async function loadWeeklyMarkets(now = Date.now()): Promise<WeeklyBoard> 
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([outcomeId, volume]) => ({
-        title: shortMarketName(meta.outcomes.get(outcomeId), meta.templates, outcomeId),
+        title: shortMarketName(meta.outcomes.get(outcomeId), meta.templates, outcomeId, meta.questions),
         stat: compactUsd(volume),
         url: "",
       }));
