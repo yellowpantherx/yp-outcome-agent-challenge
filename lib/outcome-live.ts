@@ -592,6 +592,20 @@ export function completedWeek(now = Date.now()) {
   return { start: end - WEEK_MS, end };
 }
 
+/** The week in progress: most recent Monday 08:00 UTC (4 PM MYT) up to now. */
+export function currentWeek(now = Date.now()) {
+  const date = new Date(now);
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  let start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - sinceMonday, 8, 0, 0, 0);
+  if (now < start) start -= WEEK_MS;
+  return { start, end: now };
+}
+
+export function weekToNowLabel(start: number) {
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Singapore", month: "short", day: "numeric" });
+  return `${fmt.format(start)} to now`;
+}
+
 export function weekDateLabel(start: number, end: number) {
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Singapore", month: "short", day: "numeric" });
   return `${fmt.format(start)} to ${fmt.format(end)}`;
@@ -599,9 +613,9 @@ export function weekDateLabel(start: number, end: number) {
 
 type Candle = { t?: number; T?: number; v?: string; c?: string };
 
-function overlapNotional(candle: Candle, start: number, end: number) {
+function overlapNotional(candle: Candle, start: number, end: number, span = 86_400_000) {
   const open = num(candle.t);
-  const close = num(candle.T) || open + 86_400_000 - 1;
+  const close = num(candle.T) || open + span - 1;
   const lo = Math.max(open, start);
   const hi = Math.min(close, end);
   if (hi <= lo || close <= open) return 0;
@@ -630,47 +644,107 @@ export type WeeklyBoard = {
   items: { title: string; stat: string; url: string }[];
 };
 
-export async function loadWeeklyMarkets(now = Date.now()): Promise<WeeklyBoard> {
-  const week = completedWeek(now);
-  const key = `yp-week-vol-${week.start}`;
-  const dates = weekDateLabel(week.start, week.end);
-  const empty = { weekLabel: "Top 3 markets this week", dates, items: [] as WeeklyBoard["items"] };
-  if (typeof localStorage !== "undefined") {
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as WeeklyBoard;
-        if (parsed?.items) return parsed;
-      } catch {
-        /* refetch */
-      }
-    }
+const WEEK_BOARD_TTL_MS = 10 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const WEEK_BOARD_LAST_GOOD_KEY = "yp-week-vol-live-last-good";
+
+type SavedWeeklyBoard = WeeklyBoard & { savedAt?: number; start?: number };
+
+function readSavedBoard(key: string): SavedWeeklyBoard | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedWeeklyBoard;
+    return parsed && Array.isArray(parsed.items) ? parsed : null;
+  } catch {
+    return null;
   }
-  const meta = await loadMeta(now);
-  const spot = await info<[unknown, { coin?: string }[]]>({ type: "spotMetaAndAssetCtxs" });
-  const coins = [...new Set((spot[1] || []).map((row) => row.coin || "").filter((coin) => coin.startsWith("#")))];
-  const totals = new Map<number, number>();
-  await mapPool(coins, 8, async (coin) => {
-    const candles = await info<Candle[]>({
-      type: "candleSnapshot",
-      req: { coin, interval: "1d", startTime: week.start - 86_400_000, endTime: week.end },
+}
+
+function writeSavedBoard(key: string, board: SavedWeeklyBoard) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(key, JSON.stringify(board));
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
+function publicBoard(board: SavedWeeklyBoard): WeeklyBoard {
+  return { weekLabel: board.weekLabel, dates: board.dates, items: board.items };
+}
+
+/**
+ * Top 3 Outcome markets by volume this week so far (Monday 08:00 UTC to now).
+ * Uses 1h candles so the Monday 08:00 UTC boundary is exact; only the current,
+ * still-open hour is pro-rated by overlap. Cached in localStorage for 10 minutes.
+ * If a refresh fails or comes back empty, the last good board is returned.
+ */
+export async function loadWeeklyMarkets(now = Date.now()): Promise<WeeklyBoard> {
+  const week = currentWeek(now);
+  const key = `yp-week-vol-live-${week.start}`;
+  const dates = weekToNowLabel(week.start);
+  const empty: WeeklyBoard = { weekLabel: "Top 3 markets this week", dates, items: [] };
+  const saved = readSavedBoard(key);
+  const fallback = (): WeeklyBoard => {
+    if (saved?.items.length) return { ...publicBoard(saved), dates };
+    const lastGood = readSavedBoard(WEEK_BOARD_LAST_GOOD_KEY);
+    if (lastGood?.items.length) return publicBoard(lastGood);
+    return empty;
+  };
+  if (saved?.items.length && saved.savedAt && now - saved.savedAt < WEEK_BOARD_TTL_MS && now >= saved.savedAt) {
+    return { ...publicBoard(saved), dates };
+  }
+  try {
+    const meta = await loadMeta(now);
+    const spot = await info<[unknown, { coin?: string }[]]>({ type: "spotMetaAndAssetCtxs" });
+    const coins = [...new Set((spot[1] || []).map((row) => row.coin || "").filter((coin) => coin.startsWith("#")))];
+    const totals = new Map<number, number>();
+    let fetched = 0;
+    const tally = (coin: string, candles: Candle[]) => {
+      const parsed = parseOutcomeCoin(coin);
+      if (!parsed || !Array.isArray(candles)) return;
+      fetched += 1;
+      let notional = 0;
+      for (const candle of candles) notional += overlapNotional(candle, week.start, week.end, HOUR_MS);
+      if (notional <= 0) return;
+      totals.set(parsed.outcomeId, (totals.get(parsed.outcomeId) || 0) + notional);
+    };
+    const fetchCandles = (coin: string) =>
+      info<Candle[]>({
+        type: "candleSnapshot",
+        req: { coin, interval: "1h", startTime: week.start, endTime: week.end },
+      });
+    const failed: string[] = [];
+    await mapPool(coins, 8, async (coin) => {
+      try {
+        tally(coin, await fetchCandles(coin));
+      } catch {
+        failed.push(coin);
+      }
     });
-    const parsed = parseOutcomeCoin(coin);
-    if (!parsed || !Array.isArray(candles)) return;
-    let notional = 0;
-    for (const candle of candles) notional += overlapNotional(candle, week.start, week.end);
-    if (notional <= 0) return;
-    totals.set(parsed.outcomeId, (totals.get(parsed.outcomeId) || 0) + notional);
-  });
-  const items = [...totals.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([outcomeId, volume]) => ({
-      title: shortMarketName(meta.outcomes.get(outcomeId), meta.templates, outcomeId),
-      stat: compactUsd(volume),
-      url: "",
-    }));
-  const board = { ...empty, items };
-  if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(board));
-  return board;
+    // One retry pass for coins that errored (the API intermittently returns 500), then skip.
+    if (failed.length) {
+      await mapPool(failed, 4, async (coin) => {
+        tally(coin, await fetchCandles(coin));
+      });
+    }
+    const items = [...totals.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([outcomeId, volume]) => ({
+        title: shortMarketName(meta.outcomes.get(outcomeId), meta.templates, outcomeId),
+        stat: compactUsd(volume),
+        url: "",
+      }));
+    // Nothing came back (every coin failed, or no volume yet): keep the last good board.
+    if (!items.length || fetched === 0) return fallback();
+    const board: SavedWeeklyBoard = { ...empty, items, savedAt: now, start: week.start };
+    writeSavedBoard(key, board);
+    writeSavedBoard(WEEK_BOARD_LAST_GOOD_KEY, board);
+    return publicBoard(board);
+  } catch {
+    return fallback();
+  }
 }

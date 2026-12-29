@@ -61,16 +61,21 @@ export function LiveBook(props: Props) {
     const loadWeek = () => {
       loadWeeklyMarkets()
         .then((next) => {
-          if (!stop) setWeekly(next);
+          if (stop) return;
+          // Never blank a board that already has markets.
+          setWeekly((prev) => (next.items.length || !prev.items.length ? next : prev));
         })
         .catch(() => {
           /* keep the cached week */
         });
     };
     loadWeek();
+    // Refresh the weekly board about every 10 minutes, matching its cache TTL.
+    const weekTimer = window.setInterval(loadWeek, 10 * 60 * 1000);
     return () => {
       stop = true;
       window.clearInterval(timer);
+      window.clearInterval(weekTimer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [props.walletAddress, props.refreshSeconds, props.startBalance, props.startTime]);
