@@ -1,4 +1,4 @@
-export function Header({ creatorUrl }: { creatorUrl: string }) {
+export function Header({ creatorUrl, profileUrl }: { creatorUrl: string; profileUrl: string }) {
   return (
     <header className="header">
       <div className="wrap header-inner">
@@ -14,6 +14,9 @@ export function Header({ creatorUrl }: { creatorUrl: string }) {
             x YellowPanther
           </a>
         </div>
+        <a className="profile-link" href={profileUrl} target="_blank" rel="noopener noreferrer">
+          View the live Outcome profile
+        </a>
       </div>
     </header>
   );

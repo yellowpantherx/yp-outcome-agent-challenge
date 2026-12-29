@@ -102,6 +102,13 @@ ul, ol { margin: 0; padding: 0; }
   margin-right: auto;
 }
 .lockup img { height: 20px; width: auto; }
+.profile-link {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .logo-light { display: none; }
 [data-theme="a"] .logo-dark { display: none; }
 [data-theme="a"] .logo-light { display: block; }

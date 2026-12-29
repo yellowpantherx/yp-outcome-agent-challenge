@@ -1,10 +1,11 @@
 {
   "title": "Rules",
   "rules": [
-    "Fully traded by an AI agent. No manual trades.",
-    "Trade size: min $2, max $50 per trade.",
-    "Max $150 in open positions at once.",
-    "Daily stop: agent stops trading for the day after a $30 loss.",
+    "Fully traded by the AI agent. No manual trades.",
+    "Trade size: minimum $2, maximum $50 per trade.",
+    "No cap on total open positions.",
+    "Daily stop: stop trading for the day after a $50 realized loss. Market making losses count toward it, including any pairs bought above $1. The day runs on UTC (resets 8 AM MYT).",
+    "Market making limits: $35 net inventory per market, $80 total, and a $5 stop per run.",
     "Every trade is public. No extra deposits or withdrawals."
   ]
 }

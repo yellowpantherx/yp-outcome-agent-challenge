@@ -52,6 +52,7 @@ export function OnePager(props: {
   outcomeRef: string;
   rulesTitle: string;
   rules: string[];
+  profileUrl?: string;
   liveUpdatedAt?: number | null;
   walletUrl?: string;
   flowNote?: string;
@@ -157,7 +158,7 @@ function Stage(props: BoardProps) {
     <div className="op-e3">
       <section className="op-stage">
         <div className="op-stage-readout">
-          <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
+          <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} profileUrl={props.profileUrl} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
         </div>
         <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="wide" />
       </section>
@@ -186,7 +187,7 @@ function PhoneBoard(props: BoardProps & { layout: LayoutId; onShow: (drawer: Dra
           <div className="op-stage">
             <AgentRoom status={props.status} positions={props.open} equity={props.summary.series} featured={props.featured} outcomeRef={props.outcomeRef} variant="phone" />
             <div className="op-stage-readout">
-              <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
+              <FitPanel summary={props.summary} chartStart={props.chartStart} title={props.rulesTitle} rules={props.rules} profileUrl={props.profileUrl} liveUpdatedAt={props.liveUpdatedAt} walletUrl={props.walletUrl} flowNote={props.flowNote} />
             </div>
           </div>
         ) : (
@@ -230,6 +231,7 @@ type BoardProps = {
   outcomeRef: string;
   rulesTitle: string;
   rules: string[];
+  profileUrl?: string;
   liveUpdatedAt?: number | null;
   walletUrl?: string;
   flowNote?: string;
@@ -245,6 +247,7 @@ function FitPanel({
   chartStart,
   title,
   rules,
+  profileUrl,
   liveUpdatedAt,
   walletUrl,
   flowNote,
@@ -253,6 +256,7 @@ function FitPanel({
   chartStart?: number;
   title: string;
   rules: string[];
+  profileUrl?: string;
   liveUpdatedAt?: number | null;
   walletUrl?: string;
   flowNote?: string;
@@ -261,7 +265,7 @@ function FitPanel({
   const pct = goal.ratio * 100;
   const digits = pct > 0 && pct < 10 ? 1 : 0;
   const way = `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
-  const items = rules.map((rule) => rule.trim()).filter(Boolean).slice(0, 5);
+  const items = rules.map((rule) => rule.trim()).filter(Boolean);
   const baseline = chartStart ?? summary.series[0]?.equity ?? summary.current;
   return (
     <div className="op-fit">
@@ -299,6 +303,11 @@ function FitPanel({
           </ol>
         ) : null}
       </div>
+      {profileUrl ? (
+        <p className="op-fit-profile">
+          <a href={profileUrl} target="_blank" rel="noopener noreferrer">View the live Outcome profile</a>
+        </p>
+      ) : null}
       {walletUrl ? (
         <p className="op-fit-live">
           {liveUpdatedAt ? `Live from Hyperliquid, updated ${clockMYT(liveUpdatedAt)}` : "Live from Hyperliquid"}

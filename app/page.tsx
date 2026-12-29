@@ -38,6 +38,7 @@ const shared = {
   outcomeRef: config.outcomeRef,
   rulesTitle: rulesFile.title,
   rules: rulesFile.rules,
+  profileUrl: config.outcomeProfileUrl,
 };
 
 export default function Page() {
