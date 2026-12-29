@@ -23,6 +23,7 @@ type Props = {
   outcomeRef: string;
   rulesTitle: string;
   rules: string[];
+  profileUrl: string;
 };
 
 function placeholder(startBalance: number, startTime: number): LiveSnapshot {
@@ -103,6 +104,7 @@ export function LiveBook(props: Props) {
       outcomeRef={props.outcomeRef}
       rulesTitle={props.rulesTitle}
       rules={props.rules}
+      profileUrl={props.profileUrl}
       liveUpdatedAt={updatedAt}
       walletUrl={explorerUrl(props.walletAddress)}
       flowNote={book.flowNote}
